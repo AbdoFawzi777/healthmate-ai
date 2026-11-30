@@ -1,8 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../providers/settings_provider.dart';
-import '../providers/health_provider.dart';
 import '../localization/app_localizations.dart';
+import '../providers/health_provider.dart';
+import '../providers/settings_provider.dart';
+import '../theme/app_theme.dart';
+import '../theme/design_tokens.dart';
+import '../widgets/ambient_scaffold.dart';
+import '../widgets/app_buttons.dart';
+import '../widgets/app_card.dart';
+import '../widgets/info_banner.dart';
+import '../widgets/section_header.dart';
+import '../widgets/segmented_tabs.dart';
+import '../widgets/status_dot.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -13,6 +22,8 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   late TextEditingController _urlController;
+  String? _connectionFeedback;
+  bool? _connectionSuccess;
 
   @override
   void initState() {
@@ -30,240 +41,270 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _testConnection() async {
     final settings = Provider.of<SettingsProvider>(context, listen: false);
     final health = Provider.of<HealthProvider>(context, listen: false);
+    final loc = AppLocalizations.of(context);
+
+    final url = _urlController.text.trim();
+    if (url.isEmpty) return;
+
+    await settings.setBaseUrl(url);
+    health.updateApiBaseUrl(url);
 
     settings.setIsCheckingConnection(true);
-    await settings.setBaseUrl(_urlController.text);
-    health.updateApiBaseUrl(_urlController.text);
-
-    final isOk = await health.checkServerHealth();
-    settings.setConnectionStatus(isOk);
+    final isOk = await health.apiService.checkHealth();
     settings.setIsCheckingConnection(false);
+    settings.setConnectionStatus(isOk);
 
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            isOk
-                ? 'Connected to HealthMate API successfully!'
-                : 'Could not connect to ${_urlController.text}. Ensure backend is running.',
-          ),
-          backgroundColor: isOk ? Colors.green.shade700 : Colors.red.shade700,
-        ),
-      );
+      setState(() {
+        _connectionSuccess = isOk;
+        _connectionFeedback = isOk
+            ? '${loc.tr('connected')} ($url)'
+            : loc.tr('disconnected');
+      });
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
+    final loc = AppLocalizations.of(context);
     final settings = Provider.of<SettingsProvider>(context);
+    final v3 = AppV3Tokens.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
+    final topInset = MediaQuery.viewPaddingOf(context).top;
+    final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
+    final bottomPadding = 118.0 + bottomInset;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(localizations.tr('settings')),
-      ),
+    return AmbientScaffold(
       body: ListView(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        padding: EdgeInsetsDirectional.fromSTEB(
+          AppSpacing.screenHorizontal,
+          topInset + AppSpacing.topHome,
+          AppSpacing.screenHorizontal,
+          bottomPadding,
+        ),
         children: [
-          // Section 1: Backend Connection
           Text(
-            localizations.tr('server_status'),
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            loc.tr('settings'),
+            style: AppTheme.displayHero(isRtl, color: v3.textPrimary),
           ),
-          const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Theme.of(context).cardColor,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.grey.withOpacity(0.15)),
+          const SizedBox(height: AppSpacing.xl),
+
+          // 1. Appearance
+          AppGlassCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SectionHeader(title: loc.tr('theme_mode')),
+                const SizedBox(height: AppSpacing.md),
+                SegmentedTabs<ThemeMode>(
+                  selected: settings.themeMode,
+                  onChanged: (mode) => settings.setThemeMode(mode),
+                  items: [
+                    SegmentedTabItem(
+                      value: ThemeMode.system,
+                      label: loc.tr('system'),
+                      icon: Icons.brightness_auto_outlined,
+                    ),
+                    SegmentedTabItem(
+                      value: ThemeMode.light,
+                      label: loc.tr('light'),
+                      icon: Icons.light_mode_outlined,
+                    ),
+                    SegmentedTabItem(
+                      value: ThemeMode.dark,
+                      label: loc.tr('dark'),
+                      icon: Icons.dark_mode_outlined,
+                    ),
+                  ],
+                ),
+              ],
             ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+
+          // 2. Language
+          AppGlassCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SectionHeader(title: loc.tr('language')),
+                const SizedBox(height: AppSpacing.md),
+                SegmentedTabs<String>(
+                  selected: settings.locale.languageCode,
+                  onChanged: (code) => settings.setLocale(Locale(code)),
+                  items: [
+                    SegmentedTabItem(value: 'en', label: loc.tr('english')),
+                    SegmentedTabItem(value: 'ar', label: loc.tr('arabic')),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+
+          // 3. Server Connection
+          AppGlassCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
-                    CircleAvatar(
-                      radius: 6,
-                      backgroundColor: settings.isServerConnected ? Colors.green : Colors.red,
-                    ),
-                    const SizedBox(width: 10),
-                    Text(
-                      settings.isServerConnected
-                          ? localizations.tr('connected')
-                          : localizations.tr('disconnected'),
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: settings.isServerConnected ? Colors.green.shade700 : Colors.red.shade700,
+                    Expanded(
+                      child: Text(
+                        loc.tr('server_status'),
+                        style: textTheme.titleLarge?.copyWith(
+                          color: v3.textPrimary,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    StatusDot(
+                      isOnline: settings.isServerConnected,
+                      label: settings.isServerConnected
+                          ? loc.tr('connected')
+                          : loc.tr('offline'),
                     ),
                   ],
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: AppSpacing.md),
                 TextField(
                   controller: _urlController,
+                  keyboardType: TextInputType.url,
+                  style: textTheme.bodyLarge?.copyWith(color: v3.textPrimary),
                   decoration: InputDecoration(
-                    labelText: localizations.tr('server_url'),
-                    hintText: 'http://10.0.2.2:5000',
-                    prefixIcon: const Icon(Icons.link),
+                    labelText: loc.tr('server_url'),
+                    labelStyle: textTheme.bodySmall?.copyWith(
+                      color: v3.textSecondary,
+                    ),
+                    hintText: 'http://127.0.0.1:5000',
+                    hintStyle: textTheme.bodyMedium?.copyWith(
+                      color: v3.textSecondary,
+                    ),
+                    prefixIcon: Icon(
+                      Icons.link_rounded,
+                      color: v3.accentLavender,
+                    ),
                   ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: AppSpacing.md),
                 Wrap(
-                  spacing: 8,
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.sm,
                   children: [
-                    ActionChip(
-                      label: const Text('Android (10.0.2.2)', style: TextStyle(fontSize: 11)),
-                      onPressed: () {
+                    _QuickFillChip(
+                      label: '10.0.2.2:5000',
+                      onTap: () {
                         _urlController.text = 'http://10.0.2.2:5000';
                       },
                     ),
-                    ActionChip(
-                      label: const Text('Local (127.0.0.1)', style: TextStyle(fontSize: 11)),
-                      onPressed: () {
+                    _QuickFillChip(
+                      label: '127.0.0.1:5000',
+                      onTap: () {
                         _urlController.text = 'http://127.0.0.1:5000';
                       },
                     ),
                   ],
                 ),
-                const SizedBox(height: 14),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton.icon(
-                    onPressed: settings.isCheckingConnection ? null : _testConnection,
-                    icon: settings.isCheckingConnection
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                          )
-                        : const Icon(Icons.network_check),
-                    label: Text(localizations.tr('test_connection')),
+                const SizedBox(height: AppSpacing.md),
+                PrimaryGradientButton(
+                  label: loc.tr('test_connection'),
+                  icon: Icons.network_check_rounded,
+                  isLoading: settings.isCheckingConnection,
+                  onPressed: _testConnection,
+                ),
+                if (_connectionFeedback != null) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  InfoBanner(
+                    variant: (_connectionSuccess ?? false)
+                        ? InfoBannerVariant.mint
+                        : InfoBannerVariant.rose,
+                    compact: true,
+                    title: _connectionFeedback!,
                   ),
-                ),
+                ],
               ],
             ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: AppSpacing.lg),
 
-          // Section 2: Appearance & Theme
-          Text(
-            localizations.tr('theme_mode'),
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 10),
-          Container(
-            decoration: BoxDecoration(
-              color: Theme.of(context).cardColor,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.grey.withOpacity(0.15)),
-            ),
-            child: Column(
-              children: [
-                RadioListTile<ThemeMode>(
-                  title: Text(localizations.tr('system')),
-                  value: ThemeMode.system,
-                  groupValue: settings.themeMode,
-                  onChanged: (val) {
-                    if (val != null) settings.setThemeMode(val);
-                  },
-                ),
-                RadioListTile<ThemeMode>(
-                  title: Text(localizations.tr('light')),
-                  value: ThemeMode.light,
-                  groupValue: settings.themeMode,
-                  onChanged: (val) {
-                    if (val != null) settings.setThemeMode(val);
-                  },
-                ),
-                RadioListTile<ThemeMode>(
-                  title: Text(localizations.tr('dark')),
-                  value: ThemeMode.dark,
-                  groupValue: settings.themeMode,
-                  onChanged: (val) {
-                    if (val != null) settings.setThemeMode(val);
-                  },
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 24),
-
-          // Section 3: Language
-          Text(
-            localizations.tr('language'),
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 10),
-          Container(
-            decoration: BoxDecoration(
-              color: Theme.of(context).cardColor,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.grey.withOpacity(0.15)),
-            ),
-            child: Column(
-              children: [
-                RadioListTile<String>(
-                  title: const Text('English (en)'),
-                  value: 'en',
-                  groupValue: settings.locale.languageCode,
-                  onChanged: (val) {
-                    if (val != null) settings.setLocale(Locale(val));
-                  },
-                ),
-                RadioListTile<String>(
-                  title: const Text('العربية (Arabic - ar)'),
-                  value: 'ar',
-                  groupValue: settings.locale.languageCode,
-                  onChanged: (val) {
-                    if (val != null) settings.setLocale(Locale(val));
-                  },
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 24),
-
-          // Section 4: About & Disclaimer
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Theme.of(context).cardColor,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.grey.withOpacity(0.15)),
-            ),
+          // 4. About & Disclaimer
+          AppGlassCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Row(
-                  children: [
-                    Icon(Icons.health_and_safety, color: Color(0xFF0F6E72)),
-                    SizedBox(width: 8),
-                    Text(
-                      'HealthMate AI v1.0.0',
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
+                SectionHeader(title: loc.tr('about_section')),
+                const SizedBox(height: AppSpacing.sm),
                 Text(
-                  'Educational & Portfolio Project.\nThree trained machine learning models with full scikit-learn pipelines, Flask REST API, and cross-platform Flutter client.',
-                  style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                  'HealthMate AI v3.0',
+                  style: textTheme.titleMedium?.copyWith(
+                    color: v3.textPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-                const Divider(height: 24),
+                const SizedBox(height: AppSpacing.xs),
                 Text(
-                  localizations.tr('disclaimer'),
-                  style: TextStyle(
-                    color: Colors.amber.shade900,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 12,
+                  'Educational ML risk estimation project powered by scikit-learn pipelines, Flask REST API, and Flutter.',
+                  style: textTheme.bodySmall?.copyWith(
+                    color: v3.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                InfoBanner(
+                  variant: InfoBannerVariant.peach,
+                  compact: true,
+                  title: loc.tr('disclaimer'),
+                  subtitle: loc.tr('disclaimer_long'),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  'Fonts: Fraunces, Manrope & IBM Plex Sans Arabic (OFL).',
+                  style: textTheme.labelSmall?.copyWith(
+                    color: v3.textSecondary,
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 24),
         ],
+      ),
+    );
+  }
+}
+
+class _QuickFillChip extends StatelessWidget {
+  final String label;
+  final VoidCallback onTap;
+
+  const _QuickFillChip({
+    required this.label,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final v3 = AppV3Tokens.of(context);
+    final textTheme = Theme.of(context).textTheme;
+
+    return Semantics(
+      button: true,
+      label: label,
+      child: ActionChip(
+        materialTapTargetSize: MaterialTapTargetSize.padded,
+        backgroundColor: v3.surfaceControl,
+        side: BorderSide(color: v3.borderControl, width: 1),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.r999),
+        ),
+        label: Text(
+          label,
+          style: textTheme.labelMedium?.copyWith(
+            color: v3.textPrimary,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        onPressed: onTap,
       ),
     );
   }

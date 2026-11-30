@@ -330,18 +330,52 @@ Prebuilt release APKs are distributed via **GitHub Releases** (not committed to 
 
 ## 13. Screenshots
 
-Real screenshots captured on an Android 15 device (`NIC-LX2`):
+### UI v3 HTML Redesign (`redesign/html-v3`, captured on Android 15 `NIC-LX2`, see [DESIGN_V3.md](docs/DESIGN_V3.md))
 
-| Home & Disclaimer | Assessment Form (Demo Values) | Risk Result & Gauge |
+| Home (Dark) | Home (Light) | Home (Arabic RTL) |
 | :---: | :---: | :---: |
-| ![Home](docs/screenshots/home.png) | ![Form](docs/screenshots/form.png) | ![Result](docs/screenshots/result.png) |
+| ![Home v3 Dark](docs/screenshots/v3/13_home_en_dark_with_last_check.png) | ![Home v3 Light](docs/screenshots/v3/29_home_en_light.png) | ![Home v3 Arabic](docs/screenshots/v3/34_home_ar_dark.png) |
 
-| Model Performance | Arabic (RTL) & Dark Mode | Connection Error State |
+| Form Wizard (Diabetes) | Result (270° Gauge) | Sleep Result & Reliability |
 | :---: | :---: | :---: |
-| ![Performance](docs/screenshots/performance.png) | ![Arabic Dark](docs/screenshots/arabic_dark.png) | ![Error State](docs/screenshots/error.png) |
+| ![Form v3](docs/screenshots/v3/09_form_diabetes_step2_en_dark.png) | ![Result v3](docs/screenshots/v3/11_result_diabetes_en_dark.png) | ![Sleep Reliability v3](docs/screenshots/v3/21_result_sleep_reliability_en_dark.png) |
+
+| Model Report (Waffle Grid) | History (Swipe + Undo) | Settings (Appearance & RTL) |
+| :---: | :---: | :---: |
+| ![Report v3](docs/screenshots/v3/22_report_diabetes_en_dark.png) | ![History v3](docs/screenshots/v3/26_history_items_en_dark.png) | ![Settings v3](docs/screenshots/v3/05_settings_connected_en_dark.png) |
+
+### UI v2 Redesign (`redesign/ui-v2`, captured on Android 15 `NIC-LX2`)
+
+| Home (Light) | Home (Dark) | Home (Arabic RTL) |
+| :---: | :---: | :---: |
+| ![Home Light](docs/screenshots/v2/home_light.png) | ![Home Dark](docs/screenshots/v2/home_dark.png) | ![Home Arabic](docs/screenshots/v2/home_ar_dark.png) |
+
+| Form (Steppers + Lab Tag) | Result (Animated RiskGauge) | Sleep Result & Reliability |
+| :---: | :---: | :---: |
+| ![Form Diabetes](docs/screenshots/v2/form_diabetes.png) | ![Result Diabetes](docs/screenshots/v2/result_diabetes.png) | ![Result Sleep](docs/screenshots/v2/result_sleep.png) |
+
+| Model Report Card | Technical Details & Chart | Friendly Error State |
+| :---: | :---: | :---: |
+| ![Performance](docs/screenshots/v2/performance.png) | ![Performance Tech](docs/screenshots/v2/performance_tech.png) | ![Error](docs/screenshots/v2/error.png) |
+
+### Legacy v1 Baseline (`main`)
+
+| Home & Disclaimer | Assessment Form | Risk Result | Model Performance |
+| :---: | :---: | :---: | :---: |
+| ![Home v1](docs/screenshots/home.png) | ![Form v1](docs/screenshots/form.png) | ![Result v1](docs/screenshots/result.png) | ![Performance v1](docs/screenshots/performance.png) |
 
 ---
 
-## 14. License
+## 14. Known Limitations (v3)
+
+- **Share image/sheet omitted**: The HTML Result screen includes a Share button, which is omitted in v3 because `share_plus` is not in `pubspec.yaml` and no share-sheet flow is wired.
+- **Reliability card on Sleep only**: `"How reliable is this?"` is shown only on Sleep results (which carry real `89 train / 27 test`, `1/6 = 16.7%` Insomnia sensitivity facts), and omitted on Diabetes and Heart.
+- **Sleep wizard has 2 steps**: Diabetes and Heart use 3 wizard steps (`Basics · Vitals · Lab values`), whereas Sleep uses 2 steps (`Basics · Vitals`) because Sleep has no lab fields.
+- **No manual Save or dynamic Result threshold**: Predictions auto-save to History, and `/predict` does not return a threshold field for the Result gauge.
+- **320dp / Landscape**: Verified with zero `RenderFlex` overflows in `adb logcat -d -s flutter` at `320dp` width (`640x1604`) and landscape rotation.
+
+---
+
+## 15. License
 
 This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details.

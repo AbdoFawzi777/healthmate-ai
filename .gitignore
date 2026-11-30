@@ -46,3 +46,7 @@ flutter_app/ios/.symlinks
 # OS files
 .DS_Store
 Thumbs.db
+
+# Design source HTML (large local design reference)
+docs/design_source/*.html
+docs/design_source/unpacked/

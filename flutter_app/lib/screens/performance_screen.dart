@@ -1,9 +1,19 @@
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:fl_chart/fl_chart.dart';
-import '../providers/health_provider.dart';
-import '../models/model_metrics.dart';
 import '../localization/app_localizations.dart';
+import '../models/model_metrics.dart';
+import '../providers/health_provider.dart';
+import '../theme/app_theme.dart';
+import '../theme/design_tokens.dart';
+import '../widgets/ambient_scaffold.dart';
+import '../widgets/app_card.dart';
+import '../widgets/info_banner.dart';
+import '../widgets/segmented_tabs.dart';
+import '../widgets/stat_tile.dart';
+import '../widgets/state_views.dart';
+import '../widgets/v3_icons.dart';
+import '../widgets/waffle_grid.dart';
 
 class PerformanceScreen extends StatefulWidget {
   const PerformanceScreen({super.key});
@@ -28,734 +38,612 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
+    final loc = AppLocalizations.of(context);
     final provider = Provider.of<HealthProvider>(context);
+    final v3 = AppV3Tokens.of(context);
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
+    final textTheme = Theme.of(context).textTheme;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(localizations.tr('performance')),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: () => provider.loadMetrics(),
-          ),
-        ],
-      ),
-      body: provider.isLoading && provider.metrics.isEmpty
-          ? const Center(child: CircularProgressIndicator())
-          : provider.metrics.isEmpty
-              ? _buildEmptyState(context, provider)
-              : _buildMetricsContent(context, provider),
-    );
-  }
-
-  Widget _buildEmptyState(BuildContext context, HealthProvider provider) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24.0),
+    return AmbientScaffold(
+      body: SafeArea(
+        bottom: false,
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(Icons.bar_chart_outlined, size: 54, color: Colors.grey),
-            const SizedBox(height: 12),
-            const Text(
-              'No Model Performance Metrics Available',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              provider.errorMessage ?? 'Ensure backend is running and /models/metrics is reachable.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.grey.shade600, fontSize: 12.5),
-            ),
-            const SizedBox(height: 18),
-            ElevatedButton.icon(
-              onPressed: () => provider.loadMetrics(),
-              icon: const Icon(Icons.download),
-              label: const Text('Fetch Metrics from API'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildMetricsContent(BuildContext context, HealthProvider provider) {
-    final mappedKey = _selectedModel == 'heart'
-        ? 'heart_disease'
-        : _selectedModel == 'sleep'
-            ? 'sleep_health'
-            : 'diabetes';
-
-    final report = provider.metrics[mappedKey];
-
-    return ListView(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-      children: [
-        // Model Selector Chips
-        Wrap(
-          alignment: WrapAlignment.center,
-          spacing: 8,
-          runSpacing: 6,
-          children: [
-            _buildChoiceChip('Diabetes', 'diabetes'),
-            _buildChoiceChip('Heart Disease', 'heart'),
-            _buildChoiceChip('Sleep Health', 'sleep'),
-          ],
-        ),
-        const SizedBox(height: 20),
-
-        if (report == null) ...[
-          const Center(child: Text('Model report not found')),
-        ] else ...[
-          // HEADLINE CARD: Operating-Point Headline & Model Quality
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  Theme.of(context).colorScheme.primary,
-                  Theme.of(context).colorScheme.primary.withValues(alpha: 0.82),
-                ],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        _selectedModel == 'sleep'
-                            ? 'Served 9-Feature Pipeline (Setting B)'
-                            : 'Operating-Point Headline (@ Served Threshold)',
-                        style: const TextStyle(color: Colors.white70, fontSize: 11.5),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.22),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        _selectedModel == 'sleep' ? '9 Features' : 'OOF Operating Rule',
-                        style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.bold),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  _selectedModel == 'sleep'
-                      ? 'Logistic Regression (9-Feature Served)'
-                      : (_selectedModel == 'diabetes'
-                          ? 'Calibrated Logistic Regression (t=0.29)'
-                          : 'Calibrated Logistic Regression (t=0.33)'),
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 14),
-
-                // 1. Operating Headline Row (Expected Recall & Precision at Served Threshold)
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: [
-                    _buildStatPill(
-                      _selectedModel == 'sleep' ? 'Headline: Nested Macro F1' : 'Headline: Expected Recall (@ t)',
-                      _selectedModel == 'sleep'
-                          ? '0.682 ± 0.086'
-                          : (_selectedModel == 'diabetes' ? '80.8% (OOF Expected)' : '85.6% (OOF Expected)'),
-                    ),
-                    _buildStatPill(
-                      _selectedModel == 'sleep' ? 'Headline: Nested Macro AUC' : 'Headline: Expected Precision (@ t)',
-                      _selectedModel == 'sleep'
-                          ? '0.793 ± 0.063'
-                          : (_selectedModel == 'diabetes' ? '58.5% (OOF Expected)' : '73.1% (OOF Expected)'),
-                    ),
-                  ],
-                ),
-                const Divider(color: Colors.white24, height: 20),
-
-                // 2. Middle Row: Model Quality at Default Threshold 0.5 (Nested CV)
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: [
-                    _buildStatPill(
-                      _selectedModel == 'sleep' ? 'Holdout Macro Recall (Secondary)' : 'Model Quality @ Default 0.5 (Recall)',
-                      _selectedModel == 'sleep'
-                          ? '62.2% (N=27 holdout)'
-                          : (_selectedModel == 'diabetes' ? '72.0% ± 5.0% (Nested CV)' : '81.0% ± 6.8% (Nested CV)'),
-                    ),
-                    _buildStatPill(
-                      _selectedModel == 'sleep' ? 'Holdout Accuracy (Secondary)' : 'Model Quality @ Default 0.5 (AUC)',
-                      _selectedModel == 'sleep'
-                          ? '70.4% (19/27 correct)'
-                          : (_selectedModel == 'diabetes' ? '0.845 ± 0.013 (Nested CV)' : '0.901 ± 0.015 (Nested CV)'),
-                    ),
-                  ],
-                ),
-                if (_selectedModel != 'sleep') ...[
-                  const Divider(color: Colors.white24, height: 20),
-                  // 3. Secondary Row: Holdout Split Metrics (Secondary Only)
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceAround,
-                    children: [
-                      _buildStatPill(
-                        'Secondary: Holdout Recall',
-                        _selectedModel == 'diabetes' ? '81.5% (44/54 @ t=0.29)' : '100.0% (28/28 detected)*',
-                      ),
-                      _buildStatPill(
-                        'Secondary: Holdout Precision',
-                        _selectedModel == 'diabetes' ? '57.1% (33 False Positives)' : '75.7% (9 False Positives)',
-                      ),
-                    ],
-                  ),
-                  if (_selectedModel == 'heart') ...[
-                    const SizedBox(height: 6),
-                    const Center(
-                      child: Text(
-                        '*Notice: Heart holdout test recall 28/28 is a tiny sample (only 28 positive cases).',
-                        style: TextStyle(color: Colors.white70, fontSize: 10, fontStyle: FontStyle.italic),
-                      ),
-                    ),
-                  ],
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(height: 18),
-
-          // CLINICAL LAB DISCLOSURE NOTICE (DIABETES & HEART)
-          if (_selectedModel != 'sleep') ...[
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: Colors.blue.shade50.withValues(alpha: 0.6),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: Colors.blue.shade200),
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(
+                AppSpacing.screenHorizontal,
+                AppSpacing.lg,
+                AppSpacing.screenHorizontal,
+                AppSpacing.md,
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.biotech, color: Colors.blue.shade800, size: 22),
-                  const SizedBox(width: 10),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Specialized Laboratory Input Disclosure',
-                          style: TextStyle(
-                            color: Colors.blue.shade900,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 12.5,
+                          loc.tr('model_report'),
+                          style: AppTheme.displayHero(
+                            isRtl,
+                            fontSize: 34,
+                            height: isRtl ? 1.25 : 1.1,
+                            color: v3.textPrimary,
                           ),
                         ),
-                        const SizedBox(height: 4),
+                        const SizedBox(height: AppSpacing.xs),
                         Text(
-                          _selectedModel == 'diabetes'
-                              ? 'Notice: 2-Hour Serum Insulin requires laboratory bloodwork (venipuncture) following an oral glucose tolerance test, and Skinfold Thickness requires physical caliper measurements. These are not accessible to typical consumers at home; this app is an educational engineering demo.'
-                              : 'Notice: Major Vessels (Fluoroscopy) requires invasive cardiac catheterization X-ray imaging, and Thalassemia Scintigraphy requires nuclear medicine myocardial stress scanning. These invasive diagnostic tests are strictly hospital-grade; this app is an educational engineering demo.',
-                          style: TextStyle(color: Colors.blue.shade900, fontSize: 11.5, height: 1.35),
+                          loc.tr('perf_plain_intro'),
+                          style: textTheme.bodyMedium?.copyWith(
+                            color: v3.textSecondary,
+                          ),
                         ),
                       ],
                     ),
                   ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 18),
-          ],
-
-          // SLEEP MODEL: TRAIN-ONLY CONFLICT RESOLUTION & ABLATION
-          if (_selectedModel == 'sleep') ...[
-            // Setting (A) vs Setting (B) Audit Card
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Theme.of(context).cardColor,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.grey.withValues(alpha: 0.15)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Row(
-                    children: [
-                      Icon(Icons.compare_arrows, color: Color(0xFF0F6E72), size: 22),
-                      SizedBox(width: 8),
-                      Text(
-                        'Sleep Data Cleaning: Setting (A) vs. Setting (B)',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
+                  const SizedBox(width: AppSpacing.sm),
+                  Semantics(
+                    button: true,
+                    label: loc.tr('retry'),
+                    child: Material(
+                      color: v3.surfaceControl,
+                      shape: CircleBorder(
+                        side: BorderSide(color: v3.borderControl, width: 1),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Audit: 242 exact duplicate rows purged. 22 conflicting feature groups (45 rows in deduplicated data) had identical features but contradictory target labels.',
-                    style: TextStyle(color: Colors.grey.shade600, fontSize: 11),
-                  ),
-                  const SizedBox(height: 12),
-                  Table(
-                    border: TableBorder.all(color: Colors.grey.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(8)),
-                    children: const [
-                      TableRow(
-                        decoration: BoxDecoration(color: Color(0x14000000)),
-                        children: [
-                          Padding(padding: EdgeInsets.all(6.0), child: Text('Setting', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11))),
-                          Padding(padding: EdgeInsets.all(6.0), child: Text('Accuracy', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11))),
-                          Padding(padding: EdgeInsets.all(6.0), child: Text('Macro F1', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11))),
-                          Padding(padding: EdgeInsets.all(6.0), child: Text('Macro Recall', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11))),
-                          Padding(padding: EdgeInsets.all(6.0), child: Text('Macro AUC', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11))),
-                        ],
-                      ),
-                      TableRow(
-                        children: [
-                          Padding(padding: EdgeInsets.all(6.0), child: Text('(A) Dedup Only (Conflicts Kept)', style: TextStyle(fontSize: 10.5))),
-                          Padding(padding: EdgeInsets.all(6.0), child: Text('70.4%', style: TextStyle(fontSize: 10.5))),
-                          Padding(padding: EdgeInsets.all(6.0), child: Text('0.673', style: TextStyle(fontSize: 10.5))),
-                          Padding(padding: EdgeInsets.all(6.0), child: Text('68.9%', style: TextStyle(fontSize: 10.5))),
-                          Padding(padding: EdgeInsets.all(6.0), child: Text('0.832', style: TextStyle(fontSize: 10.5))),
-                        ],
-                      ),
-                      TableRow(
-                        children: [
-                          Padding(padding: EdgeInsets.all(6.0), child: Text('(B) Train-Only Cleaned (Headline)', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold))),
-                          Padding(padding: EdgeInsets.all(6.0), child: Text('66.7%', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold))),
-                          Padding(padding: EdgeInsets.all(6.0), child: Text('0.558', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold))),
-                          Padding(padding: EdgeInsets.all(6.0), child: Text('60.0%', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold))),
-                          Padding(padding: EdgeInsets.all(6.0), child: Text('0.803', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold))),
-                        ],
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Headline Disclosure: Setting (B) is the primary benchmark, but remains optimistic because training used clean generator archetypes while the test set contains un-resolved noisy duplicates.',
-                    style: TextStyle(color: Colors.grey.shade700, fontSize: 10.5, fontStyle: FontStyle.italic),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 18),
-
-            // Feature Ablation Card
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Theme.of(context).cardColor,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.grey.withValues(alpha: 0.15)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Row(
-                    children: [
-                      Icon(Icons.layers_clear, color: Colors.indigo, size: 22),
-                      SizedBox(width: 8),
-                      Text(
-                        'Sleep Feature Ablation (Target Proxies)',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Tested whether removing subjective proxies (Quality of Sleep, Sleep Duration, Stress Level) degrades nested-CV performance.',
-                    style: TextStyle(color: Colors.grey.shade600, fontSize: 11),
-                  ),
-                  const SizedBox(height: 10),
-                  _buildMetricRow('Full Feature Set (12 features):', 'Macro F1: 0.658 ± 0.119 | Macro AUC: 0.790 ± 0.052'),
-                  const SizedBox(height: 6),
-                  _buildMetricRow('Reduced Set (9 features, NO proxies):', 'Macro F1: 0.682 ± 0.086 | Macro AUC: 0.793 ± 0.063'),
-                  const SizedBox(height: 8),
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: Colors.blueGrey.shade50,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.blueGrey.shade200),
-                    ),
-                    child: Text(
-                      'Finding: The difference between the 12-feature and 9-feature models (Macro F1: 0.658 ± 0.119 vs 0.682 ± 0.086, Macro AUC: 0.790 ± 0.052 vs 0.793 ± 0.063) is within cross-validation sampling noise (std ~0.09-0.12 on 132 rows). Removing the subjective proxy features neither meaningfully hurts nor improves performance on this small dataset.',
-                      style: TextStyle(color: Colors.blueGrey.shade900, fontSize: 11, height: 1.35),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 18),
-
-            // Bootstrap CI Notice
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: Colors.grey.shade100,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.grey.shade300),
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.info_outline, color: Colors.black54, size: 20),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'Bootstrap CI Notice: Degenerate [1.0, 1.0] interval was removed. With only 27 test samples (and only 6 per minority class), bootstrap resamples suffer severe class sparsity. Meaningful bootstrap CIs require at least 50-100 test samples per class.',
-                      style: TextStyle(color: Colors.grey.shade800, fontSize: 11),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 18),
-          ],
-
-          // DEDICATED RECALL & SENSITIVITY SUITE (DIABETES & HEART)
-          if (report.recallMetrics != null) ...[
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Theme.of(context).cardColor,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.grey.withValues(alpha: 0.15)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(Icons.health_and_safety_outlined, color: Theme.of(context).colorScheme.primary, size: 22),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Recall Suite & Decision Threshold (${_selectedModel.toUpperCase()})',
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: () => provider.loadMetrics(),
+                        child: SizedBox(
+                          width: 48,
+                          height: 48,
+                          child: Icon(
+                            Icons.refresh_rounded,
+                            size: 20,
+                            color: v3.textPrimary,
+                          ),
                         ),
                       ),
-                    ],
+                    ),
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Target recall was set on Out-Of-Fold (OOF) training data to prioritize sensitivity (minimizing False Negatives).',
-                    style: TextStyle(color: Colors.grey.shade600, fontSize: 11),
-                  ),
-                  const SizedBox(height: 12),
-                  _buildMetricRow('Operating Headline: Expected Recall (@ t):',
-                      _selectedModel == 'diabetes' ? '80.8% (OOF Expected @ t=0.29)' : '85.6% (OOF Expected @ t=0.33)'),
-                  const SizedBox(height: 6),
-                  _buildMetricRow('Operating Headline: Expected Precision (@ t):',
-                      _selectedModel == 'diabetes' ? '58.5% (OOF Expected @ t=0.29)' : '73.1% (OOF Expected @ t=0.33)'),
-                  const SizedBox(height: 6),
-                  _buildMetricRow('Model Quality @ Default Threshold 0.5 (Nested CV):',
-                      _selectedModel == 'diabetes' ? 'Recall: 72.0% ± 5.0% | AUC: 0.845' : 'Recall: 81.0% ± 6.8% | AUC: 0.901'),
-                  const SizedBox(height: 6),
-                  _buildMetricRow('Secondary: Holdout Recall (@ Threshold):',
-                      _selectedModel == 'diabetes' ? '81.5% (44/54 detected)' : '100.0% (28/28 detected - tiny sample)*'),
-                  const SizedBox(height: 6),
-                  _buildMetricRow('Secondary: Holdout Precision (@ Threshold):',
-                      _selectedModel == 'diabetes' ? '57.1% (33 False Positives)' : '75.7% (9 False Positives)'),
-                  const SizedBox(height: 6),
-                  if (report.recallMetrics!['bootstrap_95_ci'] != null) ...[
-                    _buildMetricRow('Holdout Recall 95% Bootstrap CI:',
-                        '[${(((report.recallMetrics!['bootstrap_95_ci'] as List)[0] as num).toDouble() * 100).toStringAsFixed(1)}% — ${(((report.recallMetrics!['bootstrap_95_ci'] as List)[1] as num).toDouble() * 100).toStringAsFixed(1)}%]'),
-                  ],
                 ],
               ),
             ),
-            const SizedBox(height: 18),
-          ],
-
-          // For Sleep Model: Per-Class Diagnostic Breakdown (Normal, Sleep Apnea, Insomnia)
-          if (report.perClassMetrics.isNotEmpty) ...[
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Theme.of(context).cardColor,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.grey.withValues(alpha: 0.15)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Per-Class Classification Breakdown (Served 9-Feature Setting B: N=27 Test)',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Per-class recalls verified from confusion matrix: Normal=86.7% (13/15), Apnea=83.3% (5/6), Insomnia=16.7% (1/6). Macro Recall = 62.2%.',
-                    style: TextStyle(color: Colors.grey.shade600, fontSize: 11),
-                  ),
-                  const SizedBox(height: 12),
-                  Table(
-                    border: TableBorder.all(color: Colors.grey.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(8)),
-                    children: [
-                      TableRow(
-                        decoration: BoxDecoration(color: Colors.grey.withValues(alpha: 0.08)),
-                        children: const [
-                          Padding(padding: EdgeInsets.all(6.0), child: Text('Category', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11))),
-                          Padding(padding: EdgeInsets.all(6.0), child: Text('Precision', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11))),
-                          Padding(padding: EdgeInsets.all(6.0), child: Text('Recall', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11))),
-                          Padding(padding: EdgeInsets.all(6.0), child: Text('F1', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11))),
-                          Padding(padding: EdgeInsets.all(6.0), child: Text('Support', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11))),
-                        ],
+            Expanded(
+              child: provider.isLoading && provider.metrics.isEmpty
+                  ? ListView(
+                      padding: const EdgeInsetsDirectional.fromSTEB(
+                        AppSpacing.screenHorizontal,
+                        AppSpacing.xs,
+                        AppSpacing.screenHorizontal,
+                        118,
                       ),
-                      ...report.perClassMetrics.map(
-                        (pcm) => TableRow(
-                          children: [
-                            Padding(padding: const EdgeInsets.all(6.0), child: Text(pcm.className, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11))),
-                            Padding(padding: const EdgeInsets.all(6.0), child: Text('${(pcm.precision * 100).toStringAsFixed(1)}%', style: const TextStyle(fontSize: 11))),
-                            Padding(padding: const EdgeInsets.all(6.0), child: Text('${(pcm.recall * 100).toStringAsFixed(1)}%', style: const TextStyle(fontSize: 11))),
-                            Padding(padding: const EdgeInsets.all(6.0), child: Text(pcm.f1Score.toStringAsFixed(3), style: const TextStyle(fontSize: 11))),
-                            Padding(padding: const EdgeInsets.all(6.0), child: Text(pcm.support.toString(), style: const TextStyle(fontSize: 11))),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  const Text('Reliability Tiers:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
-                  const Text('• Normal: High specificity (13/15 correct)', style: TextStyle(fontSize: 10.5, color: Colors.green)),
-                  const Text('• Sleep Apnea: Moderate sensitivity (5/6 correct)', style: TextStyle(fontSize: 10.5, color: Colors.orange)),
-                  const Text('• Insomnia: Very Low sensitivity (1/6 correct, 5 False Negatives)', style: TextStyle(fontSize: 10.5, color: Colors.red)),
-                ],
-              ),
+                      children: const [
+                        SkeletonLoader(height: 52),
+                        SizedBox(height: AppSpacing.lg),
+                        SkeletonLoader(height: 260),
+                        SizedBox(height: AppSpacing.md),
+                        SkeletonLoader(height: 100),
+                      ],
+                    )
+                  : provider.metrics.isEmpty
+                      ? Padding(
+                          padding: const EdgeInsetsDirectional.only(bottom: 118),
+                          child: ErrorState(
+                            title: loc.tr('server_error'),
+                            message: provider.errorMessage ??
+                                "Can't reach the server.",
+                            technicalDetails: provider.technicalErrorDetails,
+                            retryLabel: loc.tr('retry'),
+                            detailsLabel: loc.tr('details'),
+                            onRetry: () => provider.loadMetrics(),
+                          ),
+                        )
+                      : _buildContent(context, provider, loc, v3, isRtl),
             ),
-            const SizedBox(height: 18),
           ],
+        ),
+      ),
+    );
+  }
 
-          // Secondary Holdout Metrics Section
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Secondary Holdout Metrics (${report.bestAlgorithm})',
-                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  color: Colors.grey.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: const Text('Secondary Split', style: TextStyle(fontSize: 10, color: Colors.grey)),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Container(
-            height: 200,
-            padding: const EdgeInsets.only(top: 20, right: 16, left: 8, bottom: 8),
-            decoration: BoxDecoration(
-              color: Theme.of(context).cardColor,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.grey.withValues(alpha: 0.15)),
-            ),
-            child: _buildBarChart(report.bestMetrics),
-          ),
-          const SizedBox(height: 24),
+  Widget _buildContent(
+    BuildContext context,
+    HealthProvider provider,
+    AppLocalizations loc,
+    AppV3Tokens v3,
+    bool isRtl,
+  ) {
+    final textTheme = Theme.of(context).textTheme;
 
-          // Feature Importances
-          if (report.featureImportances.isNotEmpty) ...[
-            const Text(
-              'Feature Importance Breakdown',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+    final mappedKey = _selectedModel == 'heart'
+        ? 'heart_disease'
+        : _selectedModel == 'sleep'
+            ? 'sleep_health'
+            : 'diabetes';
+    final report = provider.metrics[mappedKey];
+
+    return ListView(
+      padding: const EdgeInsetsDirectional.fromSTEB(
+        AppSpacing.screenHorizontal,
+        AppSpacing.xs,
+        AppSpacing.screenHorizontal,
+        118,
+      ),
+      children: [
+        SegmentedTabs<String>(
+          selected: _selectedModel,
+          onChanged: (val) => setState(() => _selectedModel = val),
+          items: [
+            SegmentedTabItem(
+              value: 'diabetes',
+              label: isRtl ? 'السكري' : 'Diabetes',
             ),
-            const SizedBox(height: 12),
-            ..._buildFeatureImportanceBars(report.featureImportances),
+            SegmentedTabItem(
+              value: 'heart',
+              label: isRtl ? 'القلب' : 'Heart',
+            ),
+            SegmentedTabItem(
+              value: 'sleep',
+              label: isRtl ? 'النوم' : 'Sleep',
+            ),
           ],
-          const SizedBox(height: 28),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        if (report == null)
+          EmptyState(
+            icon: Icons.analytics_outlined,
+            title: isRtl ? 'لا يتوفر تقرير' : 'No report available',
+            subtitle: isRtl
+                ? 'حدّث الصفحة لجلب مقاييس الأداء من الخادم.'
+                : 'Refresh to fetch metrics from the API.',
+            actionLabel: loc.tr('retry'),
+            onAction: () => provider.loadMetrics(),
+          )
+        else ...[
+          _buildWaffleHeroCard(context, report, loc, v3, textTheme, isRtl),
+          const SizedBox(height: AppSpacing.md),
+          _buildKpiRow(report, v3, isRtl),
+          const SizedBox(height: AppSpacing.md),
+          InfoBanner(
+            variant: InfoBannerVariant.peach,
+            title: _limitationTitle(isRtl),
+            subtitle: _limitationSubtitle(isRtl),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          CollapsibleAccordionCard(
+            title: loc.tr('technical_details'),
+            leading: V3Icon.flask(color: v3.accentLavender, size: 18),
+            child: _buildTechnicalDetails(context, report, v3, textTheme, isRtl),
+          ),
         ],
       ],
     );
   }
 
-  Widget _buildMetricRow(String label, String value) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(label, style: const TextStyle(fontSize: 12.5)),
-        Text(
-          value,
-          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-        ),
-      ],
-    );
-  }
+  Widget _buildWaffleHeroCard(
+    BuildContext context,
+    ModelReport report,
+    AppLocalizations loc,
+    AppV3Tokens v3,
+    TextTheme textTheme,
+    bool isRtl,
+  ) {
+    final m = report.bestMetrics;
+    final bool isSleep = _selectedModel == 'sleep';
+    final bool isHeart = _selectedModel == 'heart';
 
-  Widget _buildChoiceChip(String label, String modelId) {
-    final isSelected = _selectedModel == modelId;
-    return ChoiceChip(
-      label: Text(label),
-      selected: isSelected,
-      onSelected: (val) {
-        if (val) {
-          setState(() {
-            _selectedModel = modelId;
-          });
-        }
-      },
-      selectedColor: Theme.of(context).colorScheme.primary,
-      labelStyle: TextStyle(
-        color: isSelected ? Colors.white : null,
-        fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-        fontSize: 12.5,
-      ),
-    );
-  }
+    final Color activeColor = isSleep
+        ? v3.accentVioletSoft
+        : isHeart
+            ? v3.accentRose
+            : v3.accentMint;
 
-  Widget _buildStatPill(String label, String value) {
-    return Expanded(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4.0),
-        child: Column(
-          children: [
-            Text(
-              value,
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.white70, fontSize: 10),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+    final double primaryMetric = isSleep ? m.testAccuracy : m.testRecall;
+    final int score = (primaryMetric * 100).round().clamp(0, 100);
 
-  Widget _buildBarChart(AlgorithmMetric metric) {
-    final data = [
-      {'name': 'Acc', 'val': metric.testAccuracy},
-      {'name': 'Prec', 'val': metric.testPrecision},
-      {'name': 'Recall', 'val': metric.testRecall},
-      {'name': 'F1', 'val': metric.testF1},
-      {'name': 'AUC', 'val': metric.testRocAuc},
-    ];
+    final String reliabilityLabel = isSleep
+        ? loc.tr('reliability_experimental')
+        : isHeart
+            ? loc.tr('reliability_good')
+            : loc.tr('reliability_fair');
 
-    return BarChart(
-      BarChartData(
-        alignment: BarChartAlignment.spaceAround,
-        maxY: 1.05,
-        barTouchData: BarTouchData(
-          touchTooltipData: BarTouchTooltipData(
-            getTooltipItem: (group, groupIndex, rod, rodIndex) {
-              return BarTooltipItem(
-                '${data[group.x]['name']}: ${(rod.toY * 100).toStringAsFixed(1)}%',
-                const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11),
-              );
-            },
-          ),
-        ),
-        titlesData: FlTitlesData(
-          show: true,
-          bottomTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              getTitlesWidget: (val, meta) {
-                int idx = val.toInt();
-                if (idx < 0 || idx >= data.length) return const SizedBox.shrink();
-                return Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(
-                    data[idx]['name'] as String,
-                    style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold),
+    final Color reliabilityColor = isSleep
+        ? v3.accentRose
+        : isHeart
+            ? v3.accentMint
+            : v3.accentLavender;
+
+    final String cardTitle = isSleep
+        ? (isRtl ? 'دقة تصنيف النوم' : 'Overall sleep accuracy')
+        : isHeart
+            ? (isRtl ? 'حالات القلب المكتشفة' : 'At-risk heart cases caught')
+            : (isRtl ? 'حالات السكري المكتشفة' : 'At-risk diabetes cases caught');
+
+    final String caption = isSleep
+        ? (isRtl
+            ? 'تم التحقق من النموذج على ٢٧ عينة اختبارية؛ حساسية الأرق لا تزال محدودة.'
+            : 'Validated on 27 holdout records; Insomnia sensitivity remains limited.')
+        : isHeart
+            ? (isRtl
+                ? 'من كل ١٠٠ حالة محتملة، يلتقط النموذج حوالي $score حالة في الاختبار المرجعي.'
+                : 'Out of 100 at-risk cases, this model flags roughly $score on holdout evaluation.')
+            : (isRtl
+                ? 'من كل ١٠٠ حالة محتملة، يلتقط النموذج حوالي $score حالة في الاختبار المرجعي.'
+                : 'Out of 100 at-risk cases, this model flags roughly $score on holdout evaluation.');
+
+    return AppGlassCard(
+      borderRadius: AppRadius.r26,
+      padding: const EdgeInsetsDirectional.all(AppSpacing.lg + 2),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  cardTitle,
+                  style: textTheme.bodySmall?.copyWith(
+                    color: v3.textSecondary,
+                    fontWeight: FontWeight.w600,
                   ),
-                );
-              },
-            ),
-          ),
-          leftTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              reservedSize: 32,
-              getTitlesWidget: (val, meta) {
-                if (val == 0.0 || val == 0.5 || val == 1.0) {
-                  return Text(
-                    '${(val * 100).toInt()}%',
-                    style: TextStyle(fontSize: 9.5, color: Colors.grey.shade600),
-                  );
-                }
-                return const SizedBox.shrink();
-              },
-            ),
-          ),
-          rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-          topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-        ),
-        gridData: FlGridData(
-          show: true,
-          drawVerticalLine: false,
-          horizontalInterval: 0.25,
-          getDrawingHorizontalLine: (val) => FlLine(
-            color: Colors.grey.withValues(alpha: 0.15),
-            strokeWidth: 1,
-          ),
-        ),
-        borderData: FlBorderData(show: false),
-        barGroups: List.generate(data.length, (i) {
-          final val = (data[i]['val'] as double).clamp(0.0, 1.0);
-          return BarChartGroupData(
-            x: i,
-            barRods: [
-              BarChartRodData(
-                toY: val,
-                color: Theme.of(context).colorScheme.primary,
-                width: 14,
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(5)),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Semantics(
+                label: '${loc.tr('reliability')}: $reliabilityLabel',
+                child: Container(
+                  padding: const EdgeInsetsDirectional.symmetric(
+                    horizontal: AppSpacing.sm + 4,
+                    vertical: AppSpacing.xs + 1,
+                  ),
+                  decoration: BoxDecoration(
+                    color: reliabilityColor.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(AppRadius.r999),
+                    border: Border.all(
+                      color: reliabilityColor.withValues(alpha: 0.35),
+                      width: 1,
+                    ),
+                  ),
+                  child: Text(
+                    '${loc.tr('reliability')}: $reliabilityLabel',
+                    style: textTheme.labelSmall?.copyWith(
+                      color: reliabilityColor,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
               ),
             ],
-          );
-        }),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          Center(
+            child: WaffleGrid(
+              filledCount: score,
+              activeColor: activeColor,
+              semanticLabel: '$score ${loc.tr('out_of_100')}',
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Directionality(
+                textDirection: TextDirection.ltr,
+                child: Text(
+                  '$score',
+                  style: AppTheme.metricHero(
+                    fontSize: 54,
+                    color: v3.textPrimary,
+                  ),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Text(
+                loc.tr('out_of_100'),
+                style: textTheme.bodyMedium?.copyWith(
+                  color: v3.textSecondary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            caption,
+            style: textTheme.bodyMedium?.copyWith(
+              color: v3.textBodyWarm,
+            ),
+          ),
+        ],
       ),
     );
   }
 
-  List<Widget> _buildFeatureImportanceBars(Map<String, double> fi) {
-    final sorted = fi.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
-    final top = sorted.take(8).toList();
-    final maxVal = top.isNotEmpty ? top.first.value : 1.0;
+  Widget _buildKpiRow(ModelReport report, AppV3Tokens v3, bool isRtl) {
+    final m = report.bestMetrics;
 
-    return top.map((entry) {
-      final ratio = maxVal > 0 ? (entry.value / maxVal).clamp(0.0, 1.0) : 0.0;
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 8.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    if (_selectedModel == 'sleep') {
+      final insomniaMetric = report.perClassMetrics
+          .where((p) => p.className.toLowerCase().contains('insomnia'))
+          .firstOrNull;
+      final insomniaVal = insomniaMetric != null
+          ? '${(insomniaMetric.recall * 100).toStringAsFixed(1)}%'
+          : '${(m.testF1 * 100).toStringAsFixed(1)}%';
+
+      return IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(entry.key, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500)),
-                Text(entry.value.toStringAsFixed(3), style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600)),
-              ],
+            Expanded(
+              child: StatTile(
+                value: '${(m.testAccuracy * 100).toStringAsFixed(1)}%',
+                label: isRtl ? 'الدقة الكلية' : 'Accuracy',
+                valueColor: v3.accentVioletSoft,
+              ),
             ),
-            const SizedBox(height: 4),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
-                value: ratio,
-                minHeight: 6,
-                backgroundColor: Colors.grey.withValues(alpha: 0.15),
-                valueColor: AlwaysStoppedAnimation<Color>(Theme.of(context).colorScheme.primary),
+            const SizedBox(width: AppSpacing.sm + 2),
+            Expanded(
+              child: StatTile(
+                value: '${(m.testRecall * 100).toStringAsFixed(1)}%',
+                label: isRtl ? 'متوسط الاستدعاء' : 'Macro recall',
+                valueColor: v3.accentMint,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm + 2),
+            Expanded(
+              child: StatTile(
+                value: insomniaVal,
+                label: isRtl ? 'الأرق' : 'Insomnia',
+                valueColor: v3.accentRose,
               ),
             ),
           ],
         ),
       );
-    }).toList();
+    }
+
+    final primaryAccent =
+        _selectedModel == 'heart' ? v3.accentRose : v3.accentMint;
+
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: StatTile(
+              value: '${(m.testRecall * 100).toStringAsFixed(1)}%',
+              label: isRtl ? 'الاستدعاء' : 'Recall',
+              valueColor: primaryAccent,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm + 2),
+          Expanded(
+            child: StatTile(
+              value: '${(m.testPrecision * 100).toStringAsFixed(1)}%',
+              label: isRtl ? 'الدقة' : 'Precision',
+              valueColor: v3.accentLavender,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm + 2),
+          Expanded(
+            child: StatTile(
+              value: m.testRocAuc.toStringAsFixed(3),
+              label: 'AUC',
+              valueColor: v3.accentPeach,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _limitationTitle(bool isRtl) {
+    if (_selectedModel == 'sleep') {
+      return isRtl
+          ? 'نموذج نوم تجريبي (٩ خصائص)'
+          : 'Experimental 9-feature Sleep model';
+    }
+    return isRtl
+        ? 'يتطلب قياسات سريرية متخصصة'
+        : 'Specialized clinical inputs required';
+  }
+
+  String _limitationSubtitle(bool isRtl) {
+    if (_selectedModel == 'sleep') {
+      return isRtl
+          ? 'تم التدريب على ٨٩ سجلاً اصطناعياً والاختبار على ٢٧ عينة. التقدير تعليمي وليس تشخيصاً.'
+          : 'Trained on 89 synthetic records and tested on 27 samples (limited Insomnia sensitivity). Educational demo only.';
+    }
+    if (_selectedModel == 'heart') {
+      return isRtl
+          ? 'تتطلب بعض المدخلات مثل التنظير التألقي واختبار الثلاسيميا فحوصات مستشفى متخصصة.'
+          : 'Fluoroscopy (ca) and Thalassemia scan require hospital imaging. This app is an educational demo.';
+    }
+    return isRtl
+        ? 'يتطلب الأنسولين وسماكة الجلد فحوصات مخبرية أو قياسات سريرية دقيقة. هذا التطبيق للعرض التعليمي فقط.'
+        : '2-Hour Serum Insulin and Skinfold Thickness require lab bloodwork or caliper tests. Educational demo only.';
+  }
+
+  Widget _buildTechnicalDetails(
+    BuildContext context,
+    ModelReport report,
+    AppV3Tokens v3,
+    TextTheme textTheme,
+    bool isRtl,
+  ) {
+    final m = report.bestMetrics;
+    final rows = <(String, String)>[
+      (
+        isRtl ? 'الخوارزمية المعتمدة' : 'Best algorithm',
+        report.bestAlgorithm,
+      ),
+      (
+        isRtl ? 'دقة الاختبار المرجعي' : 'Holdout accuracy',
+        '${(m.testAccuracy * 100).toStringAsFixed(1)}%',
+      ),
+      (
+        isRtl ? 'معامل F1 / الاستدعاء' : 'Holdout F1 / Recall',
+        '${(m.testF1 * 100).toStringAsFixed(1)}% · ${(m.testRecall * 100).toStringAsFixed(1)}%',
+      ),
+      (
+        isRtl ? 'فجوة فرط التخصيص (AUC)' : 'Overfit gap (AUC)',
+        m.overfitGap.toStringAsFixed(3),
+      ),
+    ];
+
+    final chartColor = _selectedModel == 'sleep'
+        ? v3.accentVioletSoft
+        : _selectedModel == 'heart'
+            ? v3.accentRose
+            : v3.accentMint;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (int i = 0; i < rows.length; i++) ...[
+          _kvRow(rows[i].$1, rows[i].$2, v3, textTheme),
+          if (i < rows.length - 1)
+            Divider(height: 1, thickness: 1, color: v3.borderSubtle),
+        ],
+        const SizedBox(height: AppSpacing.lg),
+        Text(
+          isRtl ? 'مقارنة أداء الاختبار المرجعي' : 'Holdout comparison',
+          style: textTheme.titleSmall?.copyWith(
+            color: v3.textPrimary,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        SizedBox(
+          height: 190,
+          child: _buildChart(m, v3, chartColor, textTheme),
+        ),
+      ],
+    );
+  }
+
+  Widget _kvRow(
+    String label,
+    String val,
+    AppV3Tokens v3,
+    TextTheme textTheme,
+  ) {
+    return Padding(
+      padding: const EdgeInsetsDirectional.symmetric(vertical: AppSpacing.sm + 2),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: textTheme.bodySmall?.copyWith(color: v3.textSecondary),
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Flexible(
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: Text(
+                val,
+                textAlign: TextAlign.end,
+                style: textTheme.labelLarge?.copyWith(
+                  color: v3.textPrimary,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildChart(
+    AlgorithmMetric m,
+    AppV3Tokens v3,
+    Color barColor,
+    TextTheme textTheme,
+  ) {
+    final vals = [
+      ('Acc', m.testAccuracy),
+      ('Prec', m.testPrecision),
+      ('Rec', m.testRecall),
+      ('F1', m.testF1),
+      ('AUC', m.testRocAuc),
+    ];
+
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: BarChart(
+        BarChartData(
+          maxY: 1.0,
+          alignment: BarChartAlignment.spaceAround,
+          gridData: FlGridData(
+            show: true,
+            drawVerticalLine: false,
+            horizontalInterval: 0.25,
+            getDrawingHorizontalLine: (v) =>
+                FlLine(color: v3.borderSubtle, strokeWidth: 1),
+          ),
+          borderData: FlBorderData(show: false),
+          titlesData: FlTitlesData(
+            topTitles:
+                const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+            rightTitles:
+                const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+            leftTitles: AxisTitles(
+              sideTitles: SideTitles(
+                showTitles: true,
+                reservedSize: 36,
+                interval: 0.25,
+                getTitlesWidget: (v, _) => Text(
+                  '${(v * 100).toInt()}%',
+                  style: textTheme.labelSmall?.copyWith(
+                    color: v3.textSecondary,
+                  ),
+                ),
+              ),
+            ),
+            bottomTitles: AxisTitles(
+              sideTitles: SideTitles(
+                showTitles: true,
+                getTitlesWidget: (v, _) {
+                  final i = v.toInt();
+                  if (i < 0 || i >= vals.length) return const SizedBox.shrink();
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      vals[i].$1,
+                      style: textTheme.labelSmall?.copyWith(
+                        color: v3.textSecondary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+          barGroups: List.generate(vals.length, (i) {
+            return BarChartGroupData(
+              x: i,
+              barRods: [
+                BarChartRodData(
+                  toY: vals[i].$2.clamp(0.0, 1.0),
+                  color: barColor,
+                  width: 20,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(AppRadius.sm),
+                  ),
+                ),
+              ],
+            );
+          }),
+        ),
+      ),
+    );
   }
 }

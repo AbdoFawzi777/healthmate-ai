@@ -1,62 +1,79 @@
 import 'package:flutter/material.dart';
-import '../services/api_service.dart';
-import '../services/history_service.dart';
 import '../models/model_schema.dart';
 import '../models/prediction_result.dart';
 import '../models/model_metrics.dart';
+import '../services/api_service.dart';
+import '../services/history_service.dart';
 
 class HealthProvider with ChangeNotifier {
-  final ApiService apiService;
-  final HistoryService historyService = HistoryService();
+  ApiService apiService;
+  final HistoryService historyService;
 
-  Map<String, ModelSchema> _schemas = {};
-  List<PredictionResult> _history = [];
+  final Map<String, ModelSchema> _schemas = {};
   Map<String, ModelReport> _metrics = {};
-  
+  List<PredictionResult> _history = [];
+  PredictionResult? _lastPrediction;
+
   bool _isLoading = false;
   bool _isPredicting = false;
   String? _errorMessage;
+  String? _technicalErrorDetails;
   List<String>? _errorDetails;
-  PredictionResult? _lastPrediction;
+
+  HealthProvider({
+    required this.apiService,
+    HistoryService? historyService,
+  }) : historyService = historyService ?? HistoryService();
 
   Map<String, ModelSchema> get schemas => _schemas;
-  List<PredictionResult> get history => _history;
   Map<String, ModelReport> get metrics => _metrics;
+  List<PredictionResult> get history => _history;
+  PredictionResult? get lastPrediction => _lastPrediction;
+
   bool get isLoading => _isLoading;
   bool get isPredicting => _isPredicting;
   String? get errorMessage => _errorMessage;
+  String? get technicalErrorDetails => _technicalErrorDetails;
   List<String>? get errorDetails => _errorDetails;
-  PredictionResult? get lastPrediction => _lastPrediction;
 
-  HealthProvider({required this.apiService}) {
-    init();
+  void updateApiBaseUrl(String newUrl) {
+    if (apiService.baseUrl != newUrl) {
+      apiService = ApiService(baseUrl: newUrl);
+    }
   }
 
-  Future<void> init() async {
-    await loadHistory();
-  }
-
-  void updateApiBaseUrl(String url) {
-    apiService.updateBaseUrl(url);
+  void clearError() {
+    _errorMessage = null;
+    _technicalErrorDetails = null;
+    _errorDetails = null;
     notifyListeners();
   }
 
-  Future<bool> checkServerHealth() async {
-    return await apiService.checkHealth();
-  }
-
-  Future<void> loadHistory() async {
-    _history = await historyService.loadHistory();
-    notifyListeners();
+  String _toFriendlyError(Object e) {
+    final raw = e.toString();
+    _technicalErrorDetails = raw;
+    if (raw.contains('SocketException') ||
+        raw.contains('ClientException') ||
+        raw.contains('Connection refused') ||
+        raw.contains('TimeoutException') ||
+        raw.contains('Failed host lookup')) {
+      return "Can't reach the server. Check your connection and try again.";
+    }
+    if (e is ApiException) {
+      return e.message;
+    }
+    return 'Something went wrong. Please try again.';
   }
 
   Future<ModelSchema?> getSchema(String modelId) async {
     if (_schemas.containsKey(modelId)) {
       return _schemas[modelId];
     }
-    
+
     _isLoading = true;
     _errorMessage = null;
+    _technicalErrorDetails = null;
+    _errorDetails = null;
     notifyListeners();
 
     try {
@@ -67,7 +84,7 @@ class HealthProvider with ChangeNotifier {
       return schema;
     } catch (e) {
       _isLoading = false;
-      _errorMessage = e.toString();
+      _errorMessage = _toFriendlyError(e);
       notifyListeners();
       return null;
     }
@@ -79,6 +96,7 @@ class HealthProvider with ChangeNotifier {
   }) async {
     _isPredicting = true;
     _errorMessage = null;
+    _technicalErrorDetails = null;
     _errorDetails = null;
     notifyListeners();
 
@@ -86,24 +104,19 @@ class HealthProvider with ChangeNotifier {
       final result = await apiService.predict(modelId, inputs);
       _lastPrediction = result;
       await historyService.savePrediction(result);
-      await loadHistory(); // refresh history list
+      await loadHistory();
       _isPredicting = false;
       notifyListeners();
       return result;
     } on ApiException catch (e) {
       _isPredicting = false;
-      _errorMessage = e.message;
+      _errorMessage = _toFriendlyError(e);
       _errorDetails = e.details;
       notifyListeners();
       return null;
     } catch (e) {
       _isPredicting = false;
-      final raw = e.toString();
-      if (raw.contains('SocketException') || raw.contains('ClientException') || raw.contains('Connection refused')) {
-        _errorMessage = 'Unable to connect to the HealthMate AI server. Please check that the API is running and verify the Server URL in Settings.';
-      } else {
-        _errorMessage = raw;
-      }
+      _errorMessage = _toFriendlyError(e);
       notifyListeners();
       return null;
     }
@@ -112,6 +125,7 @@ class HealthProvider with ChangeNotifier {
   Future<void> loadMetrics() async {
     _isLoading = true;
     _errorMessage = null;
+    _technicalErrorDetails = null;
     notifyListeners();
 
     try {
@@ -120,9 +134,14 @@ class HealthProvider with ChangeNotifier {
       notifyListeners();
     } catch (e) {
       _isLoading = false;
-      _errorMessage = e.toString();
+      _errorMessage = _toFriendlyError(e);
       notifyListeners();
     }
+  }
+
+  Future<void> loadHistory() async {
+    _history = await historyService.loadHistory();
+    notifyListeners();
   }
 
   Future<void> clearHistory() async {
@@ -137,9 +156,8 @@ class HealthProvider with ChangeNotifier {
     notifyListeners();
   }
 
-  void clearErrors() {
-    _errorMessage = null;
-    _errorDetails = null;
-    notifyListeners();
+  Future<void> restoreHistoryItem(PredictionResult item) async {
+    await historyService.savePrediction(item);
+    await loadHistory();
   }
 }
