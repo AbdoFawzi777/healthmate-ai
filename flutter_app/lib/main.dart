@@ -43,8 +43,14 @@ class HealthMateApp extends StatelessWidget {
           return MaterialApp(
             title: 'HealthMate AI',
             debugShowCheckedModeBanner: false,
-            theme: AppTheme.lightTheme,
-            darkTheme: AppTheme.darkTheme,
+            theme: AppTheme.buildTheme(
+              brightness: Brightness.light,
+              locale: settings.locale,
+            ),
+            darkTheme: AppTheme.buildTheme(
+              brightness: Brightness.dark,
+              locale: settings.locale,
+            ),
             themeMode: settings.themeMode,
             locale: settings.locale,
             supportedLocales: const [

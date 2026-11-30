@@ -3,7 +3,10 @@ import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import '../providers/health_provider.dart';
 import '../localization/app_localizations.dart';
-import '../theme/app_theme.dart';
+import '../models/prediction_result.dart';
+import '../theme/design_tokens.dart';
+import '../widgets/app_card.dart';
+import '../widgets/state_views.dart';
 import 'result_screen.dart';
 
 class HistoryScreen extends StatefulWidget {
@@ -14,26 +17,39 @@ class HistoryScreen extends StatefulWidget {
 }
 
 class _HistoryScreenState extends State<HistoryScreen> {
-  String _filter = 'all';
+  String _selectedFilter = 'all';
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      Provider.of<HealthProvider>(context, listen: false).loadHistory();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
+    final loc = AppLocalizations.of(context);
     final provider = Provider.of<HealthProvider>(context);
+    final c = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
 
-    final filtered = _filter == 'all'
+    final filtered = _selectedFilter == 'all'
         ? provider.history
-        : provider.history.where((item) => item.model == _filter).toList();
+        : provider.history.where((h) => h.model == _selectedFilter).toList();
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(localizations.tr('history')),
+        title: Text(loc.tr('history')),
         actions: [
           if (provider.history.isNotEmpty)
-            IconButton(
-              icon: const Icon(Icons.delete_sweep_outlined),
-              tooltip: localizations.tr('clear_history'),
-              onPressed: () => _confirmClear(context, provider),
+            TextButton.icon(
+              onPressed: () => provider.clearHistory(),
+              icon: Icon(Icons.delete_sweep_outlined, size: 18, color: c.riskHigh),
+              label: Text(
+                loc.tr('clear_history'),
+                style: TextStyle(color: c.riskHigh),
+              ),
             ),
         ],
       ),
@@ -42,109 +58,37 @@ class _HistoryScreenState extends State<HistoryScreen> {
           // Filter Chips
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.lg,
+              vertical: AppSpacing.sm,
+            ),
             child: Row(
               children: [
-                _buildFilterChip('All (${provider.history.length})', 'all'),
-                const SizedBox(width: 8),
-                _buildFilterChip('Diabetes', 'diabetes'),
-                const SizedBox(width: 8),
-                _buildFilterChip('Heart', 'heart'),
-                const SizedBox(width: 8),
-                _buildFilterChip('Sleep', 'sleep'),
+                _buildFilterChip(context, 'All (${provider.history.length})', 'all'),
+                const SizedBox(width: AppSpacing.sm),
+                _buildFilterChip(context, loc.tr('diabetes_short'), 'diabetes'),
+                const SizedBox(width: AppSpacing.sm),
+                _buildFilterChip(context, loc.tr('heart_short'), 'heart'),
+                const SizedBox(width: AppSpacing.sm),
+                _buildFilterChip(context, loc.tr('sleep_short'), 'sleep'),
               ],
             ),
           ),
-          const Divider(height: 1),
 
           Expanded(
             child: filtered.isEmpty
-                ? Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(Icons.history, size: 54, color: Colors.grey),
-                        const SizedBox(height: 12),
-                        Text(
-                          localizations.tr('no_history'),
-                          style: TextStyle(color: Colors.grey.shade600),
-                        ),
-                      ],
-                    ),
+                ? EmptyState(
+                    icon: Icons.history_rounded,
+                    title: loc.tr('no_history'),
+                    subtitle: loc.tr('no_history_sub'),
                   )
-                : ListView.builder(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                : ListView.separated(
+                    padding: const EdgeInsets.all(AppSpacing.lg),
                     itemCount: filtered.length,
-                    itemBuilder: (context, index) {
-                      final item = filtered[index];
-                      final riskColor = AppTheme.getRiskColor(item.riskLevel);
-                      final formattedDate = DateFormat('MMM d, yyyy • h:mm a').format(item.timestamp);
-
-                      return Dismissible(
-                        key: Key(item.id),
-                        direction: DismissDirection.endToStart,
-                        background: Container(
-                          alignment: Alignment.centerRight,
-                          padding: const EdgeInsets.only(right: 20),
-                          color: Colors.red.shade400,
-                          child: const Icon(Icons.delete, color: Colors.white),
-                        ),
-                        onDismissed: (_) {
-                          provider.deleteHistoryItem(item.id);
-                        },
-                        child: Card(
-                          margin: const EdgeInsets.only(bottom: 10),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                          child: ListTile(
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                            onTap: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => ResultScreen(result: item),
-                                ),
-                              );
-                            },
-                            leading: CircleAvatar(
-                              backgroundColor: riskColor.withOpacity(0.15),
-                              child: Icon(
-                                item.model == 'diabetes'
-                                    ? Icons.bloodtype
-                                    : item.model == 'heart'
-                                        ? Icons.favorite
-                                        : Icons.bedtime,
-                                color: riskColor,
-                                size: 22,
-                              ),
-                            ),
-                            title: Text(
-                              item.label,
-                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5),
-                            ),
-                            subtitle: Text(
-                              '${item.model.toUpperCase()} • $formattedDate\n${item.riskScore.toStringAsFixed(1)}% risk score',
-                              style: const TextStyle(fontSize: 11),
-                            ),
-                            isThreeLine: true,
-                            trailing: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: riskColor.withOpacity(0.15),
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: riskColor.withOpacity(0.4)),
-                              ),
-                              child: Text(
-                                item.riskLevel,
-                                style: TextStyle(
-                                  color: riskColor,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 11,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      );
+                    separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
+                    itemBuilder: (ctx, idx) {
+                      final item = filtered[idx];
+                      return _buildHistoryItem(context, item, provider, loc, c, textTheme);
                     },
                   ),
           ),
@@ -153,47 +97,130 @@ class _HistoryScreenState extends State<HistoryScreen> {
     );
   }
 
-  Widget _buildFilterChip(String label, String value) {
-    final isSelected = _filter == value;
+  Widget _buildFilterChip(BuildContext context, String label, String value) {
+    final selected = _selectedFilter == value;
+    final c = AppColors.of(context);
     return ChoiceChip(
       label: Text(label),
-      selected: isSelected,
-      onSelected: (val) {
-        if (val) {
-          setState(() {
-            _filter = value;
-          });
-        }
-      },
-      selectedColor: Theme.of(context).colorScheme.primary,
+      selected: selected,
+      onSelected: (_) => setState(() => _selectedFilter = value),
+      selectedColor: c.primary,
       labelStyle: TextStyle(
-        color: isSelected ? Colors.white : null,
-        fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-        fontSize: 12,
+        color: selected ? c.onPrimary : c.onSurface,
+        fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
       ),
     );
   }
 
-  void _confirmClear(BuildContext context, HealthProvider provider) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Clear All History?'),
-        content: const Text('Are you sure you want to delete all saved health checks? This cannot be undone.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
+  Widget _buildHistoryItem(
+    BuildContext context,
+    PredictionResult item,
+    HealthProvider provider,
+    AppLocalizations loc,
+    AppColors c,
+    TextTheme textTheme,
+  ) {
+    final lower = item.riskLevel.toLowerCase();
+    final (Color fg, Color bg, IconData icon) = switch (lower) {
+      'high' => (c.riskHigh, c.riskHighBg, Icons.warning_rounded),
+      'medium' => (c.riskMedium, c.riskMediumBg, Icons.info_rounded),
+      _ => (c.riskLow, c.riskLowBg, Icons.check_circle_rounded),
+    };
+
+    final formattedDate = DateFormat.yMMMd().add_jm().format(item.timestamp);
+
+    return Dismissible(
+      key: Key(item.id),
+      direction: DismissDirection.endToStart,
+      background: Container(
+        alignment: AlignmentDirectional.centerEnd,
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+        decoration: BoxDecoration(
+          color: c.riskHigh,
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+        ),
+        child: const Icon(Icons.delete_outline_rounded, color: Colors.white),
+      ),
+      onDismissed: (_) {
+        provider.deleteHistoryItem(item.id);
+        ScaffoldMessenger.of(context).clearSnackBars();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(loc.tr('deleted_item')),
+            action: SnackBarAction(
+              label: loc.tr('undo'),
+              onPressed: () => provider.restoreHistoryItem(item),
+            ),
           ),
-          TextButton(
-            onPressed: () {
-              provider.clearHistory();
-              Navigator.pop(ctx);
-            },
-            style: TextButton.styleFrom(foregroundColor: Colors.red),
-            child: const Text('Clear All'),
-          ),
-        ],
+        );
+      },
+      child: AppCard(
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => ResultScreen(result: item)),
+          );
+        },
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: bg,
+                borderRadius: BorderRadius.circular(AppRadius.md),
+              ),
+              child: Icon(icon, color: fg, size: 22),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.label,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${item.model.toUpperCase()} • $formattedDate',
+                    style: textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  '${item.riskScore.toStringAsFixed(1)}%',
+                  style: textTheme.titleMedium?.copyWith(color: fg),
+                ),
+                const SizedBox(height: 2),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.sm,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: bg,
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                  ),
+                  child: Text(
+                    item.riskLevel,
+                    style: textTheme.labelSmall?.copyWith(
+                      color: fg,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

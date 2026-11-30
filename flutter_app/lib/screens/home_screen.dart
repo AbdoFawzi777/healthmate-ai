@@ -1,13 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../providers/health_provider.dart';
 import '../providers/settings_provider.dart';
+import '../providers/health_provider.dart';
 import '../localization/app_localizations.dart';
-import '../theme/app_theme.dart';
+import '../models/prediction_result.dart';
+import '../theme/design_tokens.dart';
+import '../widgets/app_card.dart';
+import '../widgets/info_banner.dart';
+import '../widgets/section_header.dart';
+import '../widgets/status_dot.dart';
 import 'form_screen.dart';
 import 'result_screen.dart';
-import 'performance_screen.dart';
 import 'history_screen.dart';
+import 'performance_screen.dart';
 import 'settings_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -25,20 +30,82 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _checkBackendHealth();
+      Provider.of<HealthProvider>(context, listen: false).loadHistory();
     });
   }
 
   Future<void> _checkBackendHealth() async {
-    final healthProvider = Provider.of<HealthProvider>(context, listen: false);
-    final settingsProvider = Provider.of<SettingsProvider>(context, listen: false);
-    final isHealthy = await healthProvider.checkServerHealth();
-    settingsProvider.setConnectionStatus(isHealthy);
+    final settings = Provider.of<SettingsProvider>(context, listen: false);
+    final health = Provider.of<HealthProvider>(context, listen: false);
+    final ok = await health.apiService.checkHealth();
+    settings.setConnectionStatus(ok);
+  }
+
+  void _openForm(String modelId) {
+    Navigator.push(
+      context,
+      PageRouteBuilder(
+        pageBuilder: (_, _, _) => FormScreen(modelId: modelId),
+        transitionDuration: AppMotion.duration(context, AppMotion.normal),
+        transitionsBuilder: (_, anim, _, child) {
+          return FadeTransition(opacity: anim, child: child);
+        },
+      ),
+    );
+  }
+
+  void _showDisclaimerSheet(BuildContext context) {
+    final loc = AppLocalizations.of(context);
+    final c = AppColors.of(context);
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: c.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
+      ),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.all(AppSpacing.xl),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.shield_outlined, color: c.primary),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Text(
+                    loc.tr('disclaimer'),
+                    style: Theme.of(ctx).textTheme.titleLarge,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Text(
+              loc.tr('disclaimer_long'),
+              style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(
+                    color: c.onSurfaceMuted,
+                  ),
+            ),
+            const SizedBox(height: AppSpacing.xl),
+            SizedBox(
+              width: double.infinity,
+              height: 48,
+              child: ElevatedButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('OK'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
-
+    final loc = AppLocalizations.of(context);
     final pages = [
       _buildDashboard(context),
       const PerformanceScreen(),
@@ -53,30 +120,28 @@ class _HomeScreenState extends State<HomeScreen> {
       bottomNavigationBar: NavigationBar(
         selectedIndex: _currentIndex,
         onDestinationSelected: (index) {
-          setState(() {
-            _currentIndex = index;
-          });
+          setState(() => _currentIndex = index);
         },
         destinations: [
           NavigationDestination(
             icon: const Icon(Icons.home_outlined),
-            selectedIcon: const Icon(Icons.home),
-            label: localizations.tr('home'),
+            selectedIcon: const Icon(Icons.home_rounded),
+            label: loc.tr('home'),
           ),
           NavigationDestination(
             icon: const Icon(Icons.analytics_outlined),
-            selectedIcon: const Icon(Icons.analytics),
-            label: localizations.tr('performance'),
+            selectedIcon: const Icon(Icons.analytics_rounded),
+            label: loc.tr('models_tab'),
           ),
           NavigationDestination(
             icon: const Icon(Icons.history_outlined),
-            selectedIcon: const Icon(Icons.history),
-            label: localizations.tr('history'),
+            selectedIcon: const Icon(Icons.history_rounded),
+            label: loc.tr('history'),
           ),
           NavigationDestination(
             icon: const Icon(Icons.settings_outlined),
-            selectedIcon: const Icon(Icons.settings),
-            label: localizations.tr('settings'),
+            selectedIcon: const Icon(Icons.settings_rounded),
+            label: loc.tr('settings'),
           ),
         ],
       ),
@@ -84,9 +149,11 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildDashboard(BuildContext context) {
-    final localizations = AppLocalizations.of(context);
+    final loc = AppLocalizations.of(context);
     final settings = Provider.of<SettingsProvider>(context);
     final health = Provider.of<HealthProvider>(context);
+    final c = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
 
     return RefreshIndicator(
       onRefresh: () async {
@@ -94,181 +161,184 @@ class _HomeScreenState extends State<HomeScreen> {
         await health.loadHistory();
       },
       child: ListView(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.md,
+        ),
         children: [
-          // Header Bar
+          // Compact Header Bar with StatusDot
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      localizations.tr('app_title'),
-                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: Theme.of(context).colorScheme.primary,
-                          ),
-                    ),
+                    Text(loc.tr('app_title'), style: textTheme.headlineMedium),
                     const SizedBox(height: 2),
-                    Text(
-                      localizations.tr('app_subtitle'),
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Colors.grey.shade600,
-                      ),
-                    ),
+                    Text(loc.tr('app_subtitle'), style: textTheme.bodySmall),
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
-              // Server Status Badge
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(
-                  color: settings.isServerConnected
-                      ? Colors.green.withOpacity(0.12)
-                      : Colors.red.withOpacity(0.12),
-                  borderRadius: BorderRadius.circular(20),
-                  border: settings.isServerConnected
-                      ? Border.all(color: Colors.green.shade400, width: 1)
-                      : Border.all(color: Colors.red.shade400, width: 1),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    CircleAvatar(
-                      radius: 4,
-                      backgroundColor: settings.isServerConnected
-                          ? Colors.green.shade600
-                          : Colors.red.shade600,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      settings.isServerConnected
-                          ? localizations.tr('online')
-                          : localizations.tr('offline'),
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: settings.isServerConnected
-                            ? Colors.green.shade700
-                            : Colors.red.shade700,
-                      ),
-                    ),
-                  ],
-                ),
+              const SizedBox(width: AppSpacing.sm),
+              StatusDot(
+                isOnline: settings.isServerConnected,
+                label: settings.isServerConnected
+                    ? loc.tr('online')
+                    : loc.tr('offline'),
               ),
             ],
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: AppSpacing.md),
 
-          // MANDATORY MEDICAL DISCLAIMER BANNER
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: Colors.amber.shade50,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: Colors.amber.shade300, width: 1.5),
+          // ONE Slim Disclaimer Line with "Learn more" Bottom Sheet
+          InfoBanner(
+            variant: InfoBannerVariant.warning,
+            compact: true,
+            title: loc.tr('disclaimer'),
+            onTap: () => _showDisclaimerSheet(context),
+            trailing: Text(
+              loc.tr('learn_more'),
+              style: textTheme.labelSmall?.copyWith(
+                color: c.riskMedium,
+                fontWeight: FontWeight.w700,
+                decoration: TextDecoration.underline,
+              ),
             ),
-            child: Row(
+          ),
+          const SizedBox(height: AppSpacing.xl),
+
+          // Last Result Summary Card (if one exists)
+          if (health.history.isNotEmpty) ...[
+            SectionHeader(
+              title: loc.tr('recent_checks'),
+              actionLabel: loc.tr('view_all'),
+              onAction: () => setState(() => _currentIndex = 2),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            _buildLastCheckCard(context, health.history.first),
+            const SizedBox(height: AppSpacing.xl),
+          ],
+
+          SectionHeader(title: loc.tr('models')),
+          const SizedBox(height: AppSpacing.md),
+
+          _buildModelCard(
+            context: context,
+            title: loc.tr('diabetes_title'),
+            description: loc.tr('diabetes_desc'),
+            icon: Icons.bloodtype_outlined,
+            accentColor: c.primary,
+            modelId: 'diabetes',
+            tags: [
+              loc.tr('chip_glucose'),
+              loc.tr('chip_bmi'),
+              loc.tr('chip_insulin'),
+              loc.tr('chip_age'),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+
+          _buildModelCard(
+            context: context,
+            title: loc.tr('heart_title'),
+            description: loc.tr('heart_desc'),
+            icon: Icons.favorite_outline_rounded,
+            accentColor: c.riskHigh,
+            modelId: 'heart',
+            tags: [
+              loc.tr('chip_bp'),
+              loc.tr('chip_cp'),
+              loc.tr('chip_ca'),
+              loc.tr('chip_st'),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+
+          _buildModelCard(
+            context: context,
+            title: loc.tr('sleep_title'),
+            description: loc.tr('sleep_desc'),
+            icon: Icons.bedtime_outlined,
+            accentColor: c.secondary,
+            modelId: 'sleep',
+            tags: [
+              loc.tr('chip_age'),
+              loc.tr('chip_bmi'),
+              loc.tr('chip_bp'),
+              loc.tr('chip_steps'),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xl),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLastCheckCard(BuildContext context, PredictionResult item) {
+    final c = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final lower = item.riskLevel.toLowerCase();
+    final (Color fg, Color bg, IconData icon) = switch (lower) {
+      'high' => (c.riskHigh, c.riskHighBg, Icons.warning_rounded),
+      'medium' => (c.riskMedium, c.riskMediumBg, Icons.info_rounded),
+      _ => (c.riskLow, c.riskLowBg, Icons.check_circle_rounded),
+    };
+
+    return AppCard(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => ResultScreen(result: item)),
+        );
+      },
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: bg,
+              borderRadius: BorderRadius.circular(AppRadius.md),
+            ),
+            child: Icon(icon, color: fg, size: 22),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.warning_amber_rounded, color: Colors.amber.shade900, size: 24),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        localizations.tr('disclaimer'),
-                        style: TextStyle(
-                          color: Colors.amber.shade900,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 13,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        localizations.tr('disclaimer_long'),
-                        style: TextStyle(
-                          color: Colors.amber.shade800,
-                          fontSize: 11.5,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 22),
-
-          Text(
-            localizations.tr('models'),
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 14),
-
-          // 1. Diabetes Card
-          _buildModelCard(
-            context: context,
-            title: localizations.tr('diabetes_title'),
-            description: localizations.tr('diabetes_desc'),
-            icon: Icons.bloodtype_outlined,
-            gradientColors: [const Color(0xFF0F6E72), const Color(0xFF1E9096)],
-            modelId: 'diabetes',
-            chips: ['Glucose', 'BMI', 'Insulin', 'Age'],
-          ),
-          const SizedBox(height: 14),
-
-          // 2. Heart Disease Card
-          _buildModelCard(
-            context: context,
-            title: localizations.tr('heart_title'),
-            description: localizations.tr('heart_desc'),
-            icon: Icons.favorite_border_rounded,
-            gradientColors: [const Color(0xFFD64045), const Color(0xFFE96A6E)],
-            modelId: 'heart',
-            chips: ['Resting BP', 'Chest Pain', 'Fluoroscopy', 'ST Depression'],
-          ),
-          const SizedBox(height: 14),
-
-          // 3. Sleep Health Card
-          _buildModelCard(
-            context: context,
-            title: localizations.tr('sleep_title'),
-            description: localizations.tr('sleep_desc'),
-            icon: Icons.bedtime_outlined,
-            gradientColors: [const Color(0xFF3D5A80), const Color(0xFF567EA6)],
-            modelId: 'sleep',
-            chips: ['Age', 'BMI', 'Blood Pressure', 'Daily Steps'],
-          ),
-          const SizedBox(height: 24),
-
-          // Recent Checks Section
-          if (health.history.isNotEmpty) ...[
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
                 Text(
-                  localizations.tr('recent_checks'),
-                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                  item.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.titleMedium,
                 ),
-                TextButton(
-                  onPressed: () {
-                    setState(() {
-                      _currentIndex = 2; // Jump to history tab
-                    });
-                  },
-                  child: Text(localizations.tr('view_all')),
+                const SizedBox(height: 2),
+                Text(
+                  '${item.model.toUpperCase()} • ${item.riskScore.toStringAsFixed(1)}%',
+                  style: textTheme.bodySmall,
                 ),
               ],
             ),
-            const SizedBox(height: 6),
-            ...health.history.take(3).map((item) => _buildRecentItemTile(context, item)),
-          ],
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.sm,
+              vertical: AppSpacing.xs,
+            ),
+            decoration: BoxDecoration(
+              color: bg,
+              borderRadius: BorderRadius.circular(AppRadius.sm),
+            ),
+            child: Text(
+              item.riskLevel,
+              style: textTheme.labelSmall?.copyWith(
+                color: fg,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -279,169 +349,86 @@ class _HomeScreenState extends State<HomeScreen> {
     required String title,
     required String description,
     required IconData icon,
-    required List<Color> gradientColors,
+    required Color accentColor,
     required String modelId,
-    required List<String> chips,
+    required List<String> tags,
   }) {
-    final localizations = AppLocalizations.of(context);
+    final loc = AppLocalizations.of(context);
+    final c = AppColors.of(context);
+    final textTheme = Theme.of(context).textTheme;
 
-    return InkWell(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => FormScreen(modelId: modelId),
-          ),
-        );
-      },
-      borderRadius: BorderRadius.circular(18),
-      child: Container(
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: gradientColors,
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          borderRadius: BorderRadius.circular(18),
-          boxShadow: [
-            BoxShadow(
-              color: gradientColors[0].withOpacity(0.28),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.2),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(icon, color: Colors.white, size: 28),
+    return AppCard(
+      onTap: () => _openForm(modelId),
+      semanticLabel: '$title: $description',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: accentColor.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        description,
-                        style: TextStyle(
-                          color: Colors.white.withOpacity(0.88),
-                          fontSize: 12,
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ),
-                ),
-                const Icon(Icons.arrow_forward_ios, color: Colors.white, size: 16),
-              ],
-            ),
-            const SizedBox(height: 14),
-            Wrap(
-              spacing: 6,
-              runSpacing: 4,
-              children: chips
-                  .map(
-                    (chip) => Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.18),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        chip,
-                        style: const TextStyle(color: Colors.white, fontSize: 10.5),
-                      ),
+                child: Icon(icon, color: accentColor, size: 22),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: textTheme.titleLarge),
+                    const SizedBox(height: 2),
+                    Text(
+                      description,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.bodySmall,
                     ),
-                  )
-                  .toList(),
-            ),
-            const SizedBox(height: 12),
-            Align(
-              alignment: Alignment.centerRight,
-              child: Text(
-                localizations.tr('check_now') + ' →',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 13,
+                  ],
                 ),
               ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildRecentItemTile(BuildContext context, dynamic item) {
-    Color badgeColor = AppTheme.getRiskColor(item.riskLevel);
-
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: ListTile(
-        onTap: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => ResultScreen(result: item),
-            ),
-          );
-        },
-        leading: CircleAvatar(
-          backgroundColor: badgeColor.withOpacity(0.15),
-          child: Icon(
-            item.model == 'diabetes'
-                ? Icons.bloodtype
-                : item.model == 'heart'
-                    ? Icons.favorite
-                    : Icons.bedtime,
-            color: badgeColor,
-            size: 20,
+            ],
           ),
-        ),
-        title: Text(
-          item.label,
-          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-        ),
-        subtitle: Text(
-          '${item.model.toUpperCase()} • ${item.riskScore.toStringAsFixed(1)}% risk score',
-          style: const TextStyle(fontSize: 11.5),
-        ),
-        trailing: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          decoration: BoxDecoration(
-            color: badgeColor.withOpacity(0.15),
-            borderRadius: BorderRadius.circular(8),
+          const SizedBox(height: AppSpacing.md),
+          Wrap(
+            spacing: AppSpacing.xs + 2,
+            runSpacing: AppSpacing.xs + 2,
+            children: tags
+                .map(
+                  (t) => Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.sm,
+                      vertical: AppSpacing.xs,
+                    ),
+                    decoration: BoxDecoration(
+                      color: c.surfaceVariant,
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
+                    ),
+                    child: Text(t, style: textTheme.labelSmall),
+                  ),
+                )
+                .toList(),
           ),
-          child: Text(
-            item.riskLevel,
-            style: TextStyle(
-              color: badgeColor,
-              fontWeight: FontWeight.bold,
-              fontSize: 11,
-            ),
+          const SizedBox(height: AppSpacing.md),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              Text(
+                loc.tr('start'),
+                style: textTheme.labelLarge?.copyWith(color: c.primary),
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              Icon(
+                Icons.arrow_forward_rounded,
+                size: 18,
+                color: c.primary,
+              ),
+            ],
           ),
-        ),
+        ],
       ),
     );
   }
