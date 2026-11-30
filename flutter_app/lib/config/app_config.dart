@@ -8,8 +8,12 @@ class AppConfig {
   static const String _dartDefineBaseUrl =
       String.fromEnvironment('API_BASE_URL');
 
+  /// Production cloud API endpoint (PythonAnywhere HTTPS).
+  static const String productionBaseUrl =
+      'https://abdofawzi.pythonanywhere.com';
+
   /// Default URL: uses `--dart-define=API_BASE_URL=...` when provided,
-  /// otherwise falls back to the local development default.
+  /// otherwise uses [productionBaseUrl].
   static String get defaultBaseUrl {
     final defined = _dartDefineBaseUrl.trim();
     if (defined.isNotEmpty) {
@@ -18,11 +22,8 @@ class AppConfig {
           : defined;
     }
     if (kIsWeb) {
-      return 'http://127.0.0.1:5000';
+      return productionBaseUrl;
     }
-    if (defaultTargetPlatform == TargetPlatform.android) {
-      return 'http://10.0.2.2:5000';
-    }
-    return 'http://127.0.0.1:5000';
+    return productionBaseUrl;
   }
 }

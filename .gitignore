@@ -17,6 +17,7 @@ __pycache__/
 kaggle.json
 *.jks
 *.keystore
+flutter_app/android/key.properties
 *.pem
 *.key
 

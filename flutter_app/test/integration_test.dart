@@ -1,8 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:healthmate_ai/config/app_config.dart';
 import 'package:healthmate_ai/services/api_service.dart';
 
 void main() {
-  final apiService = ApiService(baseUrl: 'http://127.0.0.1:5000');
+  final apiService = ApiService(baseUrl: AppConfig.defaultBaseUrl);
 
   group('Live API Integration Tests', () {
     test('Health check succeeds and reports 3 models', () async {
