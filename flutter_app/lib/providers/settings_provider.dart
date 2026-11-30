@@ -8,7 +8,7 @@ class SettingsProvider with ChangeNotifier {
   static const String _keyLanguage = 'setting_language';
 
   String _baseUrl = AppConfig.defaultBaseUrl;
-  ThemeMode _themeMode = ThemeMode.system;
+  ThemeMode _themeMode = ThemeMode.dark;
   Locale _locale = const Locale('en');
   bool _isServerConnected = false;
   bool _isCheckingConnection = false;

@@ -4,15 +4,95 @@ import 'design_tokens.dart';
 class AppTheme {
   AppTheme._();
 
-  static const String latinFont = 'Inter';
+  static const String displayFont = 'Fraunces';
+  static const String latinFont = 'Manrope';
   static const String arabicFont = 'IBMPlexSansArabic';
 
-  static TextTheme _buildTextTheme(AppColors c, String primaryFont) {
+  /// Hero display headline style:
+  /// - EN: `Fraunces` (w400, 35dp, height 1.08, -0.01em tracking; supports italic emphasis)
+  /// - AR: `IBMPlexSansArabic` (w600, 32dp, height 1.3, non-italic)
+  static TextStyle displayHero(
+    bool isRtl, {
+    Color? color,
+    double? fontSize,
+    double? height,
+    FontWeight? fontWeight,
+    bool italic = false,
+  }) {
+    if (isRtl) {
+      return TextStyle(
+        fontFamily: arabicFont,
+        fontFamilyFallback: const [latinFont],
+        fontSize: fontSize ?? 32,
+        fontWeight: fontWeight ?? FontWeight.w600,
+        height: height ?? 1.3,
+        letterSpacing: 0,
+        fontStyle: FontStyle.normal,
+        color: color,
+      );
+    }
+    final size = fontSize ?? 35;
+    return TextStyle(
+      fontFamily: displayFont,
+      fontFamilyFallback: const [latinFont, arabicFont],
+      fontSize: size,
+      fontWeight: fontWeight ?? FontWeight.w400,
+      height: height ?? 1.08,
+      letterSpacing: -0.01 * size,
+      fontStyle: italic ? FontStyle.italic : FontStyle.normal,
+      color: color,
+    );
+  }
+
+  /// Large numeric readout style (`Manrope` w800).
+  static TextStyle metricHero({
+    Color? color,
+    double fontSize = 60,
+    double? letterSpacing,
+  }) {
+    return TextStyle(
+      fontFamily: latinFont,
+      fontFamilyFallback: const [arabicFont],
+      fontSize: fontSize,
+      fontWeight: FontWeight.w800,
+      height: 1.0,
+      letterSpacing: letterSpacing ?? (-0.03 * fontSize),
+      color: color,
+    );
+  }
+
+  /// Compact KPI tile / stepper numeric style (`Manrope` w800).
+  static TextStyle metricTile({
+    Color? color,
+    double fontSize = 24,
+  }) {
+    return TextStyle(
+      fontFamily: latinFont,
+      fontFamilyFallback: const [arabicFont],
+      fontSize: fontSize,
+      fontWeight: FontWeight.w800,
+      height: 1.1,
+      letterSpacing: -0.02 * fontSize,
+      color: color,
+    );
+  }
+
+  static TextTheme _buildTextTheme(
+    AppV3Tokens v3,
+    String primaryFont, {
+    required bool isRtl,
+  }) {
     final fallbacks = [
       primaryFont == arabicFont ? latinFont : arabicFont,
     ];
 
-    TextStyle base(double size, FontWeight weight, Color color, {double? height}) {
+    TextStyle base(
+      double size,
+      FontWeight weight,
+      Color color, {
+      double? height,
+      double? letterSpacing,
+    }) {
       return TextStyle(
         fontFamily: primaryFont,
         fontFamilyFallback: fallbacks,
@@ -20,22 +100,28 @@ class AppTheme {
         fontWeight: weight,
         color: color,
         height: height,
+        letterSpacing: letterSpacing,
       );
     }
 
     return TextTheme(
-      displayLarge: base(32, FontWeight.w700, c.onSurface, height: 1.2),
-      displayMedium: base(26, FontWeight.w700, c.onSurface, height: 1.25),
-      headlineMedium: base(22, FontWeight.w700, c.onSurface, height: 1.25),
-      headlineSmall: base(18, FontWeight.w700, c.onSurface, height: 1.3),
-      titleLarge: base(17, FontWeight.w600, c.onSurface, height: 1.35),
-      titleMedium: base(15, FontWeight.w600, c.onSurface, height: 1.35),
-      bodyLarge: base(15, FontWeight.w400, c.onSurface, height: 1.45),
-      bodyMedium: base(13.5, FontWeight.w400, c.onSurface, height: 1.45),
-      bodySmall: base(12, FontWeight.w400, c.onSurfaceMuted, height: 1.4),
-      labelLarge: base(14, FontWeight.w600, c.onSurface),
-      labelMedium: base(12, FontWeight.w600, c.onSurfaceMuted),
-      labelSmall: base(11, FontWeight.w500, c.onSurfaceMuted),
+      displayLarge: displayHero(isRtl, color: v3.textPrimary),
+      displayMedium: displayHero(
+        isRtl,
+        color: v3.textPrimary,
+        fontSize: isRtl ? 28 : 29,
+        height: isRtl ? 1.25 : 1.15,
+      ),
+      headlineMedium: base(22, FontWeight.w700, v3.textPrimary, height: 1.25),
+      headlineSmall: base(18, FontWeight.w700, v3.textPrimary, height: 1.25),
+      titleLarge: base(17, FontWeight.w700, v3.textPrimary, height: 1.3),
+      titleMedium: base(15, FontWeight.w700, v3.textPrimary, height: 1.3),
+      bodyLarge: base(15, FontWeight.w500, v3.textBodyWarm, height: 1.5),
+      bodyMedium: base(13.5, FontWeight.w400, v3.textBodyWarm, height: 1.5),
+      bodySmall: base(12.5, FontWeight.w400, v3.textSecondary, height: 1.45),
+      labelLarge: base(15, FontWeight.w800, v3.textPrimary),
+      labelMedium: base(12, FontWeight.w600, v3.textSecondary),
+      labelSmall: base(11, FontWeight.w600, v3.textSecondary),
     );
   }
 
@@ -44,8 +130,10 @@ class AppTheme {
     required Locale locale,
   }) {
     final isDark = brightness == Brightness.dark;
+    final isRtl = locale.languageCode == 'ar';
     final colors = isDark ? AppColors.dark : AppColors.light;
-    final font = locale.languageCode == 'ar' ? arabicFont : latinFont;
+    final v3 = isDark ? AppV3Tokens.dark : AppV3Tokens.light;
+    final font = isRtl ? arabicFont : latinFont;
 
     final colorScheme = ColorScheme(
       brightness: brightness,
@@ -54,111 +142,110 @@ class AppTheme {
       secondary: colors.secondary,
       onSecondary: colors.onSecondary,
       error: colors.riskHigh,
-      onError: isDark ? const Color(0xFF1F0A0C) : Colors.white,
-      surface: colors.surface,
-      onSurface: colors.onSurface,
+      onError: isDark ? const Color(0xFF0B0D14) : Colors.white,
+      surface: v3.bgCardSolid,
+      onSurface: v3.textPrimary,
       surfaceContainerHighest: colors.surfaceVariant,
-      onSurfaceVariant: colors.onSurfaceMuted,
-      outline: colors.outline,
+      onSurfaceVariant: v3.textSecondary,
+      outline: v3.borderControl,
     );
 
-    final textTheme = _buildTextTheme(colors, font);
+    final textTheme = _buildTextTheme(v3, font, isRtl: isRtl);
 
     return ThemeData(
       useMaterial3: true,
       brightness: brightness,
       colorScheme: colorScheme,
-      scaffoldBackgroundColor: colors.background,
+      scaffoldBackgroundColor: v3.bgCanvas,
       fontFamily: font,
       textTheme: textTheme,
-      extensions: [colors],
+      extensions: [colors, v3],
       appBarTheme: AppBarTheme(
-        backgroundColor: colors.background,
-        foregroundColor: colors.onSurface,
+        backgroundColor: Colors.transparent,
+        foregroundColor: v3.textPrimary,
         elevation: AppElevation.none,
-        scrolledUnderElevation: AppElevation.low,
+        scrolledUnderElevation: AppElevation.none,
         centerTitle: false,
         titleTextStyle: textTheme.titleLarge,
       ),
       cardTheme: CardThemeData(
-        color: colors.surface,
+        color: v3.surfaceGlass,
         elevation: AppElevation.none,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          side: BorderSide(color: colors.outline.withValues(alpha: 0.7)),
+          borderRadius: BorderRadius.circular(AppRadius.r24),
+          side: BorderSide(color: v3.borderSubtle),
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: colors.surface,
-        indicatorColor: colors.primary.withValues(alpha: isDark ? 0.22 : 0.14),
+        backgroundColor: v3.bgNavGlass,
+        indicatorColor: v3.accentViolet.withValues(alpha: isDark ? 0.22 : 0.14),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return textTheme.labelSmall!.copyWith(
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            color: selected ? colors.primary : colors.onSurfaceMuted,
+            color: selected ? v3.textPrimary : v3.textSecondary,
           );
         }),
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return IconThemeData(
-            color: selected ? colors.primary : colors.onSurfaceMuted,
+            color: selected ? v3.textPrimary : v3.textSecondary,
             size: 22,
           );
         }),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: colors.surfaceVariant,
+        fillColor: v3.surfaceControl,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.lg,
           vertical: AppSpacing.md,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          borderSide: BorderSide(color: colors.outline),
+          borderRadius: BorderRadius.circular(AppRadius.r16),
+          borderSide: BorderSide(color: v3.borderControl),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          borderSide: BorderSide(color: colors.outline),
+          borderRadius: BorderRadius.circular(AppRadius.r16),
+          borderSide: BorderSide(color: v3.borderControl),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          borderSide: BorderSide(color: colors.primary, width: 1.8),
+          borderRadius: BorderRadius.circular(AppRadius.r16),
+          borderSide: BorderSide(color: v3.accentLavender, width: 1.8),
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: colors.primary,
-          foregroundColor: colors.onPrimary,
-          minimumSize: const Size(48, 48),
+          backgroundColor: v3.accentViolet,
+          foregroundColor: v3.ctaForeground,
+          minimumSize: const Size(48, 56),
           elevation: AppElevation.none,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.md),
+            borderRadius: BorderRadius.circular(AppRadius.r20),
           ),
           textStyle: textTheme.labelLarge,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: colors.primary,
-          minimumSize: const Size(48, 48),
-          side: BorderSide(color: colors.outline),
+          foregroundColor: v3.textPrimary,
+          minimumSize: const Size(48, 56),
+          side: BorderSide(color: v3.borderControl),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.md),
+            borderRadius: BorderRadius.circular(AppRadius.r20),
           ),
           textStyle: textTheme.labelLarge,
         ),
       ),
       dividerTheme: DividerThemeData(
-        color: colors.outline.withValues(alpha: 0.6),
+        color: v3.borderSubtle,
         thickness: 1,
         space: AppSpacing.xl,
       ),
     );
   }
 
-  // Compatibility helpers for widget_test or callers
   static ThemeData lightTheme = buildTheme(
     brightness: Brightness.light,
     locale: const Locale('en'),

@@ -93,6 +93,46 @@ class AppLocalizations {
       'server_error': 'Connection Problem',
       'retry': 'Retry',
       'details': 'Details',
+      // v3 Home
+      'home_eyebrow': 'Health Check-in',
+      'hero_title_prefix': 'Check in with your ',
+      'hero_title_accent': 'health',
+      'models_count_3': '3 models',
+      'disclaimer_short': 'Educational estimates, not a diagnosis',
+      'start_new_check': 'Start a new check',
+      'last_check': 'Last check',
+      'time_just_now': 'just now',
+      'time_mins_ago': '{n} m ago',
+      'time_hours_ago': '{n} h ago',
+      'time_days_ago': '{n} d ago',
+      // v3 Form Wizard
+      'step_of': 'Step {current} of {total}',
+      'step_basics': 'Basics',
+      'step_vitals': 'Vitals',
+      'step_labs': 'Lab values',
+      'reset_demo_v3': 'Reset to demo values',
+      'next': 'Next',
+      'back': 'Back',
+      'get_my_estimate': 'Get my estimate',
+      'tap_to_type': 'Tap value to type',
+      // v3 Result
+      'your_estimate': 'Your estimate',
+      'risk_score_caps': 'RISK SCORE',
+      'what_influenced_v3': 'What influenced this',
+      'top_factors': 'Top factors',
+      'raises_estimate': 'Raises estimate',
+      'lowers_estimate': 'Lowers estimate',
+      'next_step_doctor': 'Share these numbers with your doctor.',
+      'next_step_recheck': 'Re-check after your next lab results.',
+      'how_reliable_v3': 'How reliable is this?',
+      'done': 'Done',
+      // v3 Model Report
+      'model_report': 'Model report',
+      'out_of_100': 'out of 100',
+      'reliability': 'Reliability',
+      'reliability_fair': 'Fair',
+      'reliability_good': 'Good',
+      'reliability_experimental': 'Experimental',
     },
     'ar': {
       'app_title': 'هيلث ميت الذكي',
@@ -176,6 +216,46 @@ class AppLocalizations {
       'server_error': 'مشكلة في الاتصال',
       'retry': 'إعادة المحاولة',
       'details': 'التفاصيل',
+      // v3 Home
+      'home_eyebrow': 'الفحص الصحي',
+      'hero_title_prefix': 'تابع صحتك ',
+      'hero_title_accent': 'بخطوات بسيطة',
+      'models_count_3': '٣ نماذج',
+      'disclaimer_short': 'تقديرات تعليمية وليست تشخيصاً طبياً',
+      'start_new_check': 'ابدأ فحصًا جديدًا',
+      'last_check': 'آخر فحص',
+      'time_just_now': 'الآن',
+      'time_mins_ago': 'منذ {n} د',
+      'time_hours_ago': 'منذ {n} س',
+      'time_days_ago': 'منذ {n} ي',
+      // v3 Form Wizard
+      'step_of': 'الخطوة {current} من {total}',
+      'step_basics': 'الأساسيات',
+      'step_vitals': 'العلامات الحيوية',
+      'step_labs': 'القيم المخبرية',
+      'reset_demo_v3': 'إعادة للقيم التجريبية',
+      'next': 'التالي',
+      'back': 'السابق',
+      'get_my_estimate': 'احصل على التقدير',
+      'tap_to_type': 'اضغط على القيمة للكتابة',
+      // v3 Result
+      'your_estimate': 'تقديرك',
+      'risk_score_caps': 'نسبة الخطورة',
+      'what_influenced_v3': 'ما الذي أثر على النتيجة',
+      'top_factors': 'أهم العوامل',
+      'raises_estimate': 'يرفع التقدير',
+      'lowers_estimate': 'يخفض التقدير',
+      'next_step_doctor': 'شارك هذه الأرقام مع طبيبك.',
+      'next_step_recheck': 'أعد الفحص بعد نتائج تحاليلك القادمة.',
+      'how_reliable_v3': 'ما مدى موثوقية هذا التقدير؟',
+      'done': 'تم',
+      // v3 Model Report
+      'model_report': 'تقرير النماذج',
+      'out_of_100': 'من أصل ١٠٠',
+      'reliability': 'الموثوقية',
+      'reliability_fair': 'مقبول',
+      'reliability_good': 'جيد',
+      'reliability_experimental': 'تجريبي',
     },
   };
 
@@ -183,6 +263,14 @@ class AppLocalizations {
     return _localizedValues[locale.languageCode]?[key] ??
         _localizedValues['en']?[key] ??
         key;
+  }
+
+  String trParams(String key, Map<String, String> params) {
+    var result = tr(key);
+    params.forEach((paramKey, value) {
+      result = result.replaceAll('{$paramKey}', value);
+    });
+    return result;
   }
 }
 
