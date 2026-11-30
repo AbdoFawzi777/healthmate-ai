@@ -13,6 +13,9 @@ class AppLocalizations {
   static const _localizedValues = <String, Map<String, String>>{
     'en': {
       'app_title': 'HealthMate AI',
+      'app_subtitle': 'Calibrated Machine Learning Risk Estimation',
+      'online': 'Online',
+      'offline': 'Offline',
       'disclaimer': 'This is not a medical diagnosis. Consult a doctor.',
       'disclaimer_long': 'This AI tool is designed for educational and informational risk assessment only. It does not replace professional medical advice, diagnosis, or treatment.',
       'home': 'Home',
@@ -59,6 +62,9 @@ class AppLocalizations {
     },
     'ar': {
       'app_title': 'هيلث ميت الذكي',
+      'app_subtitle': 'تقدير المخاطر الصحية بالتعلم الآلي المعاير',
+      'online': 'متصل',
+      'offline': 'غير متصل',
       'disclaimer': 'هذا ليس تشخيصاً طبياً. استشر طبيباً متخصصاً.',
       'disclaimer_long': 'تم تصميم هذا النظام لأغراض التقييم الاسترشادي والتعليمي فقط، ولا يعتبر بديلاً عن الاستشارة أو التشخيص الطبي المتخصص.',
       'home': 'الرئيسية',

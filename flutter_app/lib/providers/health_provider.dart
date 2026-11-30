@@ -98,7 +98,12 @@ class HealthProvider with ChangeNotifier {
       return null;
     } catch (e) {
       _isPredicting = false;
-      _errorMessage = e.toString();
+      final raw = e.toString();
+      if (raw.contains('SocketException') || raw.contains('ClientException') || raw.contains('Connection refused')) {
+        _errorMessage = 'Unable to connect to the HealthMate AI server. Please check that the API is running and verify the Server URL in Settings.';
+      } else {
+        _errorMessage = raw;
+      }
       notifyListeners();
       return null;
     }

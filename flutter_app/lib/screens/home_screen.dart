@@ -100,26 +100,29 @@ class _HomeScreenState extends State<HomeScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    localizations.tr('app_title'),
-                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: Theme.of(context).colorScheme.primary,
-                        ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    'Calibrated Machine Learning Risk Estimation',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: Colors.grey.shade600,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      localizations.tr('app_title'),
+                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 2),
+                    Text(
+                      localizations.tr('app_subtitle'),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.grey.shade600,
+                      ),
+                    ),
+                  ],
+                ),
               ),
+              const SizedBox(width: 8),
               // Server Status Badge
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
@@ -143,7 +146,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     const SizedBox(width: 6),
                     Text(
-                      settings.isServerConnected ? 'Online' : 'Offline',
+                      settings.isServerConnected
+                          ? localizations.tr('online')
+                          : localizations.tr('offline'),
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
@@ -238,7 +243,7 @@ class _HomeScreenState extends State<HomeScreen> {
             icon: Icons.bedtime_outlined,
             gradientColors: [const Color(0xFF3D5A80), const Color(0xFF567EA6)],
             modelId: 'sleep',
-            chips: ['Sleep Duration', 'Sleep Apnea', 'Insomnia', 'Stress'],
+            chips: ['Age', 'BMI', 'Blood Pressure', 'Daily Steps'],
           ),
           const SizedBox(height: 24),
 

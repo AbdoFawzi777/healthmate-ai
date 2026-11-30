@@ -167,19 +167,19 @@ class _FormScreenState extends State<FormScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
             decoration: BoxDecoration(
-              color: Colors.grey.shade100,
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: Colors.grey.shade300),
+              border: Border.all(color: Colors.grey.withValues(alpha: 0.3)),
             ),
             child: Row(
               children: [
-                Icon(Icons.tune, color: Colors.grey.shade700, size: 18),
+                Icon(Icons.tune, color: Theme.of(context).colorScheme.onSurfaceVariant, size: 18),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     'Pre-filled with demo values. Adjust controls to evaluate custom inputs.',
                     style: TextStyle(
-                      color: Colors.grey.shade800,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                       fontWeight: FontWeight.w500,
                       fontSize: 11.5,
                     ),

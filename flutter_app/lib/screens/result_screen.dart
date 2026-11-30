@@ -88,7 +88,7 @@ class ResultScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 3),
                         Text(
-                          'This model was trained on a small synthetic dataset (105 resolved records) with known low sensitivity for Insomnia. Risk scores and probabilities are uncalibrated experimental estimates based on only 21 holdout test samples. Do not rely on this result.',
+                          'This model was trained on a small synthetic dataset (89 resolved training records) with known low sensitivity for Insomnia. Risk scores and probabilities are uncalibrated experimental estimates based on only 27 holdout test samples. Do not rely on this result.',
                           style: TextStyle(color: Colors.red.shade900, fontSize: 11),
                         ),
                       ],

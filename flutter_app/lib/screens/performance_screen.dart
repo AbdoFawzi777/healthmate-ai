@@ -93,13 +93,13 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       children: [
         // Model Selector Chips
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 8,
+          runSpacing: 6,
           children: [
             _buildChoiceChip('Diabetes', 'diabetes'),
-            const SizedBox(width: 8),
             _buildChoiceChip('Heart Disease', 'heart'),
-            const SizedBox(width: 8),
             _buildChoiceChip('Sleep Health', 'sleep'),
           ],
         ),
@@ -128,12 +128,15 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      _selectedModel == 'sleep'
-                          ? 'Served 9-Feature Pipeline (Setting B)'
-                          : 'Operating-Point Headline (@ Served Threshold)',
-                      style: const TextStyle(color: Colors.white70, fontSize: 12),
+                    Expanded(
+                      child: Text(
+                        _selectedModel == 'sleep'
+                            ? 'Served 9-Feature Pipeline (Setting B)'
+                            : 'Operating-Point Headline (@ Served Threshold)',
+                        style: const TextStyle(color: Colors.white70, fontSize: 11.5),
+                      ),
                     ),
+                    const SizedBox(width: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
@@ -433,9 +436,11 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
                     children: [
                       Icon(Icons.health_and_safety_outlined, color: Theme.of(context).colorScheme.primary, size: 22),
                       const SizedBox(width: 8),
-                      Text(
-                        'Recall Suite & Decision Threshold (${_selectedModel.toUpperCase()})',
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                      Expanded(
+                        child: Text(
+                          'Recall Suite & Decision Threshold (${_selectedModel.toUpperCase()})',
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                        ),
                       ),
                     ],
                   ),
@@ -610,12 +615,25 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
   }
 
   Widget _buildStatPill(String label, String value) {
-    return Column(
-      children: [
-        Text(value, style: const TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 2),
-        Text(label, style: const TextStyle(color: Colors.white70, fontSize: 10)),
-      ],
+    return Expanded(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4.0),
+        child: Column(
+          children: [
+            Text(
+              value,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Colors.white70, fontSize: 10),
+            ),
+          ],
+        ),
+      ),
     );
   }
 

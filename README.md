@@ -330,15 +330,15 @@ Prebuilt release APKs are distributed via **GitHub Releases** (not committed to 
 
 ## 13. Screenshots
 
-Screenshots from physical Android device testing will be placed under `docs/screenshots/`:
+Real screenshots captured on an Android 15 device (`NIC-LX2`):
 
 | Home & Disclaimer | Assessment Form (Demo Values) | Risk Result & Gauge |
 | :---: | :---: | :---: |
 | ![Home](docs/screenshots/home.png) | ![Form](docs/screenshots/form.png) | ![Result](docs/screenshots/result.png) |
 
-| Model Performance | Arabic (RTL) & Dark Mode |
-| :---: | :---: |
-| ![Performance](docs/screenshots/performance.png) | ![Arabic Dark](docs/screenshots/arabic_dark.png) |
+| Model Performance | Arabic (RTL) & Dark Mode | Connection Error State |
+| :---: | :---: | :---: |
+| ![Performance](docs/screenshots/performance.png) | ![Arabic Dark](docs/screenshots/arabic_dark.png) | ![Error State](docs/screenshots/error.png) |
 
 ---
 
