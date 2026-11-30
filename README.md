@@ -16,12 +16,11 @@
 3. **Sleep Pattern Risk Estimation**: Categorizing Normal vs. Sleep Apnea vs. Insomnia patterns from lifestyle factors.
 
 ### Try It (Android APK)
-- **Download**: *[APK download link will be added after GitHub Release is published]* (see [TEAM_TESTING.md](docs/TEAM_TESTING.md) for install steps & privacy notes).
+- **Download**: [HealthMate AI v0.3.0 (GitHub Releases)](https://github.com/AbdoFawzi777/healthmate-ai/releases/tag/v0.3.0) — choose `HealthMate-AI-v0.3.0-universal.apk` (51.9 MB) or `HealthMate-AI-v0.3.0-arm64.apk` (19.6 MB). See [TEAM_TESTING.md](docs/TEAM_TESTING.md) for install steps & privacy notes.
 - **Disclaimer**: Strictly educational; **not a medical device or diagnosis**. Use demo values only on the public test server.
 
 ### Backend (Cloud API)
-- Hosted on **Render (Free Plan)** via [render.yaml](render.yaml) (`gunicorn` single worker, Python `3.11.17`). See [DEPLOY_RENDER.md](docs/DEPLOY_RENDER.md) for deployment instructions.
-- **Cold start**: The free tier spins down after 15 minutes idle; the first request after sleep may take up to **~60 seconds** while the server wakes up.
+- Hosted on **PythonAnywhere (Free Beginner Plan)** at `https://abdofawzi.pythonanywhere.com` (always-on HTTPS, no credit card required; Render blueprint [render.yaml](render.yaml) and [Dockerfile](Dockerfile) also included).
 
 ---
 
