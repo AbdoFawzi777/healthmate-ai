@@ -330,15 +330,25 @@ Prebuilt release APKs are distributed via **GitHub Releases** (not committed to 
 
 ## 13. Screenshots
 
-Real screenshots captured on an Android 15 device (`NIC-LX2`):
+### UI v2 Redesign (`redesign/ui-v2`, captured on Android 15 `NIC-LX2`)
 
-| Home & Disclaimer | Assessment Form (Demo Values) | Risk Result & Gauge |
+| Home (Light) | Home (Dark) | Home (Arabic RTL) |
 | :---: | :---: | :---: |
-| ![Home](docs/screenshots/home.png) | ![Form](docs/screenshots/form.png) | ![Result](docs/screenshots/result.png) |
+| ![Home Light](docs/screenshots/v2/home_light.png) | ![Home Dark](docs/screenshots/v2/home_dark.png) | ![Home Arabic](docs/screenshots/v2/home_ar_dark.png) |
 
-| Model Performance | Arabic (RTL) & Dark Mode | Connection Error State |
+| Form (Steppers + Lab Tag) | Result (Animated RiskGauge) | Sleep Result & Reliability |
 | :---: | :---: | :---: |
-| ![Performance](docs/screenshots/performance.png) | ![Arabic Dark](docs/screenshots/arabic_dark.png) | ![Error State](docs/screenshots/error.png) |
+| ![Form Diabetes](docs/screenshots/v2/form_diabetes.png) | ![Result Diabetes](docs/screenshots/v2/result_diabetes.png) | ![Result Sleep](docs/screenshots/v2/result_sleep.png) |
+
+| Model Report Card | Technical Details & Chart | Friendly Error State |
+| :---: | :---: | :---: |
+| ![Performance](docs/screenshots/v2/performance.png) | ![Performance Tech](docs/screenshots/v2/performance_tech.png) | ![Error](docs/screenshots/v2/error.png) |
+
+### Legacy v1 Baseline (`main`)
+
+| Home & Disclaimer | Assessment Form | Risk Result | Model Performance |
+| :---: | :---: | :---: | :---: |
+| ![Home v1](docs/screenshots/home.png) | ![Form v1](docs/screenshots/form.png) | ![Result v1](docs/screenshots/result.png) | ![Performance v1](docs/screenshots/performance.png) |
 
 ---
 
