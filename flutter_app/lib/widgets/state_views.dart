@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/design_tokens.dart';
 import 'app_buttons.dart';
+import 'v3_icons.dart';
 
 class EmptyState extends StatelessWidget {
   final IconData icon;
@@ -20,36 +21,44 @@ class EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = AppColors.of(context);
+    final v3 = AppV3Tokens.of(context);
     final textTheme = Theme.of(context).textTheme;
 
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.xl),
+        padding: const EdgeInsetsDirectional.all(AppSpacing.xl),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
               padding: const EdgeInsets.all(AppSpacing.lg),
               decoration: BoxDecoration(
-                color: c.surfaceVariant,
+                color: v3.surfaceControl,
                 shape: BoxShape.circle,
+                border: Border.all(color: v3.borderSubtle, width: 1),
               ),
-              child: Icon(icon, size: 40, color: c.onSurfaceMuted),
+              child: Icon(icon, size: 36, color: v3.accentLavender),
             ),
             const SizedBox(height: AppSpacing.lg),
-            Text(title, style: textTheme.titleLarge, textAlign: TextAlign.center),
+            Text(
+              title,
+              style: textTheme.titleLarge?.copyWith(color: v3.textPrimary),
+              textAlign: TextAlign.center,
+            ),
             const SizedBox(height: AppSpacing.sm),
             Text(
               subtitle,
-              style: textTheme.bodyMedium?.copyWith(color: c.onSurfaceMuted),
+              style: textTheme.bodyMedium?.copyWith(color: v3.textSecondary),
               textAlign: TextAlign.center,
             ),
             if (actionLabel != null && onAction != null) ...[
               const SizedBox(height: AppSpacing.xl),
               SizedBox(
                 width: 220,
-                child: PrimaryButton(label: actionLabel!, onPressed: onAction),
+                child: PrimaryGradientButton(
+                  label: actionLabel!,
+                  onPressed: onAction,
+                ),
               ),
             ],
           ],
@@ -86,60 +95,111 @@ class _ErrorStateState extends State<ErrorState> {
 
   @override
   Widget build(BuildContext context) {
-    final c = AppColors.of(context);
+    final v3 = AppV3Tokens.of(context);
     final textTheme = Theme.of(context).textTheme;
+    final duration = AppMotion.duration(context, AppMotion.chevron);
 
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpacing.xl),
+        padding: const EdgeInsetsDirectional.all(AppSpacing.xl),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
               padding: const EdgeInsets.all(AppSpacing.lg),
               decoration: BoxDecoration(
-                color: c.riskHighBg,
+                color: v3.accentRose.withValues(alpha: 0.14),
                 shape: BoxShape.circle,
+                border: Border.all(
+                  color: v3.accentRose.withValues(alpha: 0.3),
+                  width: 1,
+                ),
               ),
-              child: Icon(Icons.cloud_off_rounded, size: 40, color: c.riskHigh),
+              child: Icon(
+                Icons.cloud_off_rounded,
+                size: 36,
+                color: v3.accentRose,
+              ),
             ),
             const SizedBox(height: AppSpacing.lg),
-            Text(widget.title, style: textTheme.titleLarge, textAlign: TextAlign.center),
+            Text(
+              widget.title,
+              style: textTheme.titleLarge?.copyWith(color: v3.textPrimary),
+              textAlign: TextAlign.center,
+            ),
             const SizedBox(height: AppSpacing.sm),
             Text(
               widget.message,
-              style: textTheme.bodyMedium?.copyWith(color: c.onSurfaceMuted),
+              style: textTheme.bodyMedium?.copyWith(color: v3.textSecondary),
               textAlign: TextAlign.center,
             ),
             if (widget.technicalDetails != null &&
                 widget.technicalDetails!.trim().isNotEmpty) ...[
               const SizedBox(height: AppSpacing.md),
-              TextButton.icon(
-                onPressed: () => setState(() => _showDetails = !_showDetails),
-                icon: Icon(
-                  _showDetails ? Icons.expand_less : Icons.expand_more,
-                  size: 18,
+              Semantics(
+                button: true,
+                expanded: _showDetails,
+                label: widget.detailsLabel,
+                child: TextButton(
+                  onPressed: () => setState(() => _showDetails = !_showDetails),
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                    foregroundColor: v3.accentLavender,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(widget.detailsLabel),
+                      const SizedBox(width: 6),
+                      AnimatedRotation(
+                        turns: _showDetails ? 0.5 : 0.0,
+                        duration: duration,
+                        curve: AppMotion.chevronCurve,
+                        child: V3Icon.chevronDown(
+                          size: 16,
+                          color: v3.accentLavender,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                label: Text(widget.detailsLabel),
               ),
-              if (_showDetails)
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  decoration: BoxDecoration(
-                    color: c.surfaceVariant,
-                    borderRadius: BorderRadius.circular(AppRadius.sm),
-                  ),
-                  child: Text(
-                    widget.technicalDetails!,
-                    style: textTheme.bodySmall,
-                  ),
+              ClipRect(
+                child: AnimatedSize(
+                  duration: duration,
+                  curve: AppMotion.chevronCurve,
+                  child: _showDetails
+                      ? Container(
+                          width: double.infinity,
+                          margin: const EdgeInsetsDirectional.only(
+                            top: AppSpacing.xs,
+                          ),
+                          padding: const EdgeInsetsDirectional.all(
+                            AppSpacing.md,
+                          ),
+                          decoration: BoxDecoration(
+                            color: v3.surfaceGlass,
+                            borderRadius: BorderRadius.circular(AppRadius.r16),
+                            border: Border.all(
+                              color: v3.borderSubtle,
+                              width: 1,
+                            ),
+                          ),
+                          child: Text(
+                            widget.technicalDetails!,
+                            style: textTheme.bodySmall?.copyWith(
+                              color: v3.textBodyWarm,
+                            ),
+                          ),
+                        )
+                      : const SizedBox(width: double.infinity, height: 0),
                 ),
+              ),
             ],
             const SizedBox(height: AppSpacing.lg),
             SizedBox(
               width: 220,
-              child: PrimaryButton(
+              child: PrimaryGradientButton(
                 label: widget.retryLabel,
                 icon: Icons.refresh_rounded,
                 onPressed: widget.onRetry,
@@ -161,7 +221,7 @@ class SkeletonLoader extends StatefulWidget {
     super.key,
     this.height = 80,
     this.width,
-    this.borderRadius = AppRadius.lg,
+    this.borderRadius = AppRadius.r24,
   });
 
   @override
@@ -178,7 +238,17 @@ class _SkeletonLoaderState extends State<SkeletonLoader>
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 900),
-    )..repeat(reverse: true);
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.stop();
+    } else if (!_controller.isAnimating) {
+      _controller.repeat(reverse: true);
+    }
   }
 
   @override
@@ -189,7 +259,7 @@ class _SkeletonLoaderState extends State<SkeletonLoader>
 
   @override
   Widget build(BuildContext context) {
-    final c = AppColors.of(context);
+    final v3 = AppV3Tokens.of(context);
     final disableAnim = MediaQuery.disableAnimationsOf(context);
 
     return AnimatedBuilder(
@@ -201,11 +271,12 @@ class _SkeletonLoaderState extends State<SkeletonLoader>
           width: widget.width ?? double.infinity,
           decoration: BoxDecoration(
             color: Color.lerp(
-              c.surfaceVariant,
-              c.surfaceVariant.withValues(alpha: 0.45),
+              v3.surfaceGlass,
+              v3.surfaceControlHover,
               t,
             ),
             borderRadius: BorderRadius.circular(widget.borderRadius),
+            border: Border.all(color: v3.borderSubtle, width: 1),
           ),
         );
       },
