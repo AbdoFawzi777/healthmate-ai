@@ -2,26 +2,33 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:healthmate_ai/main.dart';
 import 'package:healthmate_ai/theme/app_theme.dart';
+import 'package:healthmate_ai/widgets/floating_nav_bar.dart';
 import 'package:healthmate_ai/widgets/risk_gauge.dart';
 import 'package:healthmate_ai/widgets/segmented_tabs.dart';
 import 'package:healthmate_ai/widgets/state_views.dart';
+import 'package:healthmate_ai/widgets/v3_icons.dart';
+import 'package:healthmate_ai/widgets/waffle_grid.dart';
 
 void main() {
-  testWidgets('HealthMateApp renders short nav labels and medical disclaimer',
+  testWidgets('HealthMateApp renders v3 nav labels and disclaimer',
       (WidgetTester tester) async {
     await tester.pumpWidget(const HealthMateApp());
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 800));
 
-    expect(find.text('HealthMate AI'), findsWidgets);
     expect(find.text('Models'), findsOneWidget);
-    expect(find.textContaining('This is not a medical diagnosis'), findsWidgets);
+    expect(find.text('History'), findsOneWidget);
+    expect(find.text('Settings'), findsOneWidget);
+    expect(
+      find.textContaining('Educational estimates, not a diagnosis'),
+      findsWidgets,
+    );
   });
 
-  testWidgets('RiskGauge renders score, icon, and label at 1.5x text scale',
+  testWidgets('RiskGauge renders score and category pill at 1.5x text scale',
       (WidgetTester tester) async {
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.lightTheme,
+        theme: AppTheme.darkTheme,
         home: MediaQuery(
           data: const MediaQueryData(textScaler: TextScaler.linear(1.5)),
           child: const Scaffold(
@@ -37,9 +44,9 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 1800));
     expect(find.text('42.5%'), findsOneWidget);
-    expect(find.text('Moderate Risk'), findsOneWidget);
+    expect(find.textContaining('Moderate Risk'), findsOneWidget);
   });
 
   testWidgets('SegmentedTabs switches selection cleanly',
@@ -88,5 +95,41 @@ void main() {
     await tester.tap(find.text('Details'));
     await tester.pumpAndSettle();
     expect(find.text('SocketException: Connection refused'), findsOneWidget);
+  });
+
+  testWidgets('WaffleGrid and FloatingNavBar render without overflow',
+      (WidgetTester tester) async {
+    int tab = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.darkTheme,
+        home: Scaffold(
+          body: const Center(
+            child: SizedBox(
+              width: 240,
+              child: WaffleGrid(
+                filledCount: 81,
+                activeColor: Color(0xFF6FD8C0),
+                semanticLabel: '81 of 100',
+              ),
+            ),
+          ),
+          bottomNavigationBar: FloatingNavBar(
+            currentIndex: tab,
+            onTap: (i) => tab = i,
+            items: const [
+              FloatingNavItem(icon: V3IconType.navHome, label: 'Home'),
+              FloatingNavItem(icon: V3IconType.navModels, label: 'Models'),
+              FloatingNavItem(icon: V3IconType.navHistory, label: 'History'),
+              FloatingNavItem(icon: V3IconType.navSettings, label: 'Settings'),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(WaffleGrid), findsOneWidget);
+    await tester.tap(find.text('History'));
+    expect(tab, equals(2));
   });
 }

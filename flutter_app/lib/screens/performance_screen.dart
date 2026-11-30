@@ -1,16 +1,19 @@
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:fl_chart/fl_chart.dart';
-import '../providers/health_provider.dart';
-import '../models/model_metrics.dart';
 import '../localization/app_localizations.dart';
+import '../models/model_metrics.dart';
+import '../providers/health_provider.dart';
+import '../theme/app_theme.dart';
 import '../theme/design_tokens.dart';
+import '../widgets/ambient_scaffold.dart';
 import '../widgets/app_card.dart';
 import '../widgets/info_banner.dart';
-import '../widgets/section_header.dart';
 import '../widgets/segmented_tabs.dart';
 import '../widgets/stat_tile.dart';
 import '../widgets/state_views.dart';
+import '../widgets/v3_icons.dart';
+import '../widgets/waffle_grid.dart';
 
 class PerformanceScreen extends StatefulWidget {
   const PerformanceScreen({super.key});
@@ -37,39 +40,111 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context);
     final provider = Provider.of<HealthProvider>(context);
+    final v3 = AppV3Tokens.of(context);
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
+    final textTheme = Theme.of(context).textTheme;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(loc.tr('perf_title')),
-        actions: [
-          IconButton(
-            tooltip: 'Refresh',
-            icon: const Icon(Icons.refresh_rounded),
-            onPressed: () => provider.loadMetrics(),
-          ),
-        ],
+    return AmbientScaffold(
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(
+                AppSpacing.screenHorizontal,
+                AppSpacing.lg,
+                AppSpacing.screenHorizontal,
+                AppSpacing.md,
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          loc.tr('model_report'),
+                          style: AppTheme.displayHero(
+                            isRtl,
+                            fontSize: 34,
+                            height: isRtl ? 1.25 : 1.1,
+                            color: v3.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.xs),
+                        Text(
+                          loc.tr('perf_plain_intro'),
+                          style: textTheme.bodyMedium?.copyWith(
+                            color: v3.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Semantics(
+                    button: true,
+                    label: loc.tr('retry'),
+                    child: Material(
+                      color: v3.surfaceControl,
+                      shape: CircleBorder(
+                        side: BorderSide(color: v3.borderControl, width: 1),
+                      ),
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: () => provider.loadMetrics(),
+                        child: SizedBox(
+                          width: 48,
+                          height: 48,
+                          child: Icon(
+                            Icons.refresh_rounded,
+                            size: 20,
+                            color: v3.textPrimary,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: provider.isLoading && provider.metrics.isEmpty
+                  ? ListView(
+                      padding: const EdgeInsetsDirectional.fromSTEB(
+                        AppSpacing.screenHorizontal,
+                        AppSpacing.xs,
+                        AppSpacing.screenHorizontal,
+                        118,
+                      ),
+                      children: const [
+                        SkeletonLoader(height: 52),
+                        SizedBox(height: AppSpacing.lg),
+                        SkeletonLoader(height: 260),
+                        SizedBox(height: AppSpacing.md),
+                        SkeletonLoader(height: 100),
+                      ],
+                    )
+                  : provider.metrics.isEmpty
+                      ? Padding(
+                          padding: const EdgeInsetsDirectional.only(bottom: 118),
+                          child: ErrorState(
+                            title: loc.tr('server_error'),
+                            message: provider.errorMessage ??
+                                "Can't reach the server.",
+                            technicalDetails: provider.technicalErrorDetails,
+                            retryLabel: loc.tr('retry'),
+                            detailsLabel: loc.tr('details'),
+                            onRetry: () => provider.loadMetrics(),
+                          ),
+                        )
+                      : _buildContent(context, provider, loc, v3, isRtl),
+            ),
+          ],
+        ),
       ),
-      body: provider.isLoading && provider.metrics.isEmpty
-          ? ListView(
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              children: const [
-                SkeletonLoader(height: 48),
-                SizedBox(height: AppSpacing.lg),
-                SkeletonLoader(height: 180),
-                SizedBox(height: AppSpacing.md),
-                SkeletonLoader(height: 120),
-              ],
-            )
-          : provider.metrics.isEmpty
-              ? ErrorState(
-                  title: loc.tr('server_error'),
-                  message: provider.errorMessage ?? "Can't reach the server.",
-                  technicalDetails: provider.technicalErrorDetails,
-                  retryLabel: loc.tr('retry'),
-                  detailsLabel: loc.tr('details'),
-                  onRetry: () => provider.loadMetrics(),
-                )
-              : _buildContent(context, provider, loc),
     );
   }
 
@@ -77,8 +152,9 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
     BuildContext context,
     HealthProvider provider,
     AppLocalizations loc,
+    AppV3Tokens v3,
+    bool isRtl,
   ) {
-    final c = AppColors.of(context);
     final textTheme = Theme.of(context).textTheme;
 
     final mappedKey = _selectedModel == 'heart'
@@ -89,225 +165,408 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
     final report = provider.metrics[mappedKey];
 
     return ListView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      padding: const EdgeInsetsDirectional.fromSTEB(
+        AppSpacing.screenHorizontal,
+        AppSpacing.xs,
+        AppSpacing.screenHorizontal,
+        118,
+      ),
       children: [
-        // Single-line SegmentedTabs (zero wrapping!)
         SegmentedTabs<String>(
           selected: _selectedModel,
           onChanged: (val) => setState(() => _selectedModel = val),
-          items: const [
-            SegmentedTabItem(value: 'diabetes', label: 'Diabetes'),
-            SegmentedTabItem(value: 'heart', label: 'Heart'),
-            SegmentedTabItem(value: 'sleep', label: 'Sleep'),
+          items: [
+            SegmentedTabItem(
+              value: 'diabetes',
+              label: isRtl ? 'السكري' : 'Diabetes',
+            ),
+            SegmentedTabItem(
+              value: 'heart',
+              label: isRtl ? 'القلب' : 'Heart',
+            ),
+            SegmentedTabItem(
+              value: 'sleep',
+              label: isRtl ? 'النوم' : 'Sleep',
+            ),
           ],
         ),
         const SizedBox(height: AppSpacing.lg),
-
         if (report == null)
           EmptyState(
             icon: Icons.analytics_outlined,
-            title: 'No report available',
-            subtitle: 'Refresh to fetch metrics from the API.',
+            title: isRtl ? 'لا يتوفر تقرير' : 'No report available',
+            subtitle: isRtl
+                ? 'حدّث الصفحة لجلب مقاييس الأداء من الخادم.'
+                : 'Refresh to fetch metrics from the API.',
             actionLabel: loc.tr('retry'),
             onAction: () => provider.loadMetrics(),
           )
         else ...[
-          // END-USER PLAIN-LANGUAGE REPORT CARD FIRST
-          _buildPlainLanguageCard(context, loc, c, textTheme),
+          _buildWaffleHeroCard(context, report, loc, v3, textTheme, isRtl),
           const SizedBox(height: AppSpacing.md),
-
-          // Lab Disclosure / Sleep Reliability Notice
-          if (_selectedModel != 'sleep')
-            InfoBanner(
-              variant: InfoBannerVariant.info,
-              title: 'Specialized clinical inputs required',
-              subtitle: _selectedModel == 'diabetes'
-                  ? '2-Hour Serum Insulin and Skinfold Thickness require lab bloodwork or caliper tests. This app is an educational demo.'
-                  : 'Fluoroscopy (ca) and Thalassemia scan require specialized hospital imaging. This app is an educational demo.',
-            )
-          else
-            InfoBanner(
-              variant: InfoBannerVariant.warning,
-              title: 'Experimental 9-feature Sleep model',
-              subtitle:
-                  'Trained on 89 synthetic records and tested on 27 samples (Insomnia sensitivity: 1/6 = 16.7%).',
-            ),
-          const SizedBox(height: AppSpacing.lg),
-
-          // EXPANDABLE TECHNICAL DETAILS (OOF, Nested CV, Holdout, Charts)
-          AppCard(
-            padding: EdgeInsets.zero,
-            child: Theme(
-              data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-              child: ExpansionTile(
-                tilePadding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.lg,
-                  vertical: AppSpacing.xs,
-                ),
-                childrenPadding: const EdgeInsets.fromLTRB(
-                  AppSpacing.lg,
-                  0,
-                  AppSpacing.lg,
-                  AppSpacing.lg,
-                ),
-                leading: Icon(Icons.science_outlined, color: c.primary),
-                title: Text(loc.tr('technical_details'), style: textTheme.titleMedium),
-                subtitle: Text(
-                  _selectedModel == 'sleep'
-                      ? 'Nested CV, Setting (A) vs (B), Feature Ablation'
-                      : 'OOF Threshold, Nested CV (@ 0.5), Holdout & Charts',
-                  style: textTheme.bodySmall,
-                ),
-                children: [
-                  _buildTechnicalDetails(context, report, c, textTheme),
-                ],
-              ),
-            ),
+          _buildKpiRow(report, v3, isRtl),
+          const SizedBox(height: AppSpacing.md),
+          InfoBanner(
+            variant: InfoBannerVariant.peach,
+            title: _limitationTitle(isRtl),
+            subtitle: _limitationSubtitle(isRtl),
           ),
-          const SizedBox(height: AppSpacing.xl),
+          const SizedBox(height: AppSpacing.md),
+          CollapsibleAccordionCard(
+            title: loc.tr('technical_details'),
+            leading: V3Icon.flask(color: v3.accentLavender, size: 18),
+            child: _buildTechnicalDetails(context, report, v3, textTheme, isRtl),
+          ),
         ],
       ],
     );
   }
 
-  Widget _buildPlainLanguageCard(
+  Widget _buildWaffleHeroCard(
     BuildContext context,
+    ModelReport report,
     AppLocalizations loc,
-    AppColors c,
+    AppV3Tokens v3,
     TextTheme textTheme,
+    bool isRtl,
   ) {
-    if (_selectedModel == 'sleep') {
-      return AppCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Sleep Pattern Model (9 Features)', style: textTheme.titleLarge),
-            const SizedBox(height: AppSpacing.xs),
-            Text(loc.tr('perf_plain_intro'), style: textTheme.bodySmall),
-            const SizedBox(height: AppSpacing.md),
-            Row(
-              children: [
-                Expanded(
-                  child: StatTile(
-                    value: '13 / 15',
-                    label: 'Normal sleep identified correctly',
-                    valueColor: c.riskLow,
+    final m = report.bestMetrics;
+    final bool isSleep = _selectedModel == 'sleep';
+    final bool isHeart = _selectedModel == 'heart';
+
+    final Color activeColor = isSleep
+        ? v3.accentVioletSoft
+        : isHeart
+            ? v3.accentRose
+            : v3.accentMint;
+
+    final double primaryMetric = isSleep ? m.testAccuracy : m.testRecall;
+    final int score = (primaryMetric * 100).round().clamp(0, 100);
+
+    final String reliabilityLabel = isSleep
+        ? loc.tr('reliability_experimental')
+        : isHeart
+            ? loc.tr('reliability_good')
+            : loc.tr('reliability_fair');
+
+    final Color reliabilityColor = isSleep
+        ? v3.accentRose
+        : isHeart
+            ? v3.accentMint
+            : v3.accentLavender;
+
+    final String cardTitle = isSleep
+        ? (isRtl ? 'دقة تصنيف النوم' : 'Overall sleep accuracy')
+        : isHeart
+            ? (isRtl ? 'حالات القلب المكتشفة' : 'At-risk heart cases caught')
+            : (isRtl ? 'حالات السكري المكتشفة' : 'At-risk diabetes cases caught');
+
+    final String caption = isSleep
+        ? (isRtl
+            ? 'تم التحقق من النموذج على ٢٧ عينة اختبارية؛ حساسية الأرق لا تزال محدودة.'
+            : 'Validated on 27 holdout records; Insomnia sensitivity remains limited.')
+        : isHeart
+            ? (isRtl
+                ? 'من كل ١٠٠ حالة محتملة، يلتقط النموذج حوالي $score حالة في الاختبار المرجعي.'
+                : 'Out of 100 at-risk cases, this model flags roughly $score on holdout evaluation.')
+            : (isRtl
+                ? 'من كل ١٠٠ حالة محتملة، يلتقط النموذج حوالي $score حالة في الاختبار المرجعي.'
+                : 'Out of 100 at-risk cases, this model flags roughly $score on holdout evaluation.');
+
+    return AppGlassCard(
+      borderRadius: AppRadius.r26,
+      padding: const EdgeInsetsDirectional.all(AppSpacing.lg + 2),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  cardTitle,
+                  style: textTheme.bodySmall?.copyWith(
+                    color: v3.textSecondary,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: StatTile(
-                    value: '5 / 6',
-                    label: 'Sleep Apnea cases flagged',
-                    valueColor: c.riskMedium,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Semantics(
+                label: '${loc.tr('reliability')}: $reliabilityLabel',
+                child: Container(
+                  padding: const EdgeInsetsDirectional.symmetric(
+                    horizontal: AppSpacing.sm + 4,
+                    vertical: AppSpacing.xs + 1,
+                  ),
+                  decoration: BoxDecoration(
+                    color: reliabilityColor.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(AppRadius.r999),
+                    border: Border.all(
+                      color: reliabilityColor.withValues(alpha: 0.35),
+                      width: 1,
+                    ),
+                  ),
+                  child: Text(
+                    '${loc.tr('reliability')}: $reliabilityLabel',
+                    style: textTheme.labelSmall?.copyWith(
+                      color: reliabilityColor,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
-              ],
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          Center(
+            child: WaffleGrid(
+              filledCount: score,
+              activeColor: activeColor,
+              semanticLabel: '$score ${loc.tr('out_of_100')}',
             ),
-            const SizedBox(height: AppSpacing.md),
-            StatTile(
-              value: '1 / 6 (16.7%)',
-              label: 'Insomnia sensitivity on 27 test cases (weak)',
-              valueColor: c.riskHigh,
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Directionality(
+                textDirection: TextDirection.ltr,
+                child: Text(
+                  '$score',
+                  style: AppTheme.metricHero(
+                    fontSize: 54,
+                    color: v3.textPrimary,
+                  ),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Text(
+                loc.tr('out_of_100'),
+                style: textTheme.bodyMedium?.copyWith(
+                  color: v3.textSecondary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            caption,
+            style: textTheme.bodyMedium?.copyWith(
+              color: v3.textBodyWarm,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildKpiRow(ModelReport report, AppV3Tokens v3, bool isRtl) {
+    final m = report.bestMetrics;
+
+    if (_selectedModel == 'sleep') {
+      final insomniaMetric = report.perClassMetrics
+          .where((p) => p.className.toLowerCase().contains('insomnia'))
+          .firstOrNull;
+      final insomniaVal = insomniaMetric != null
+          ? '${(insomniaMetric.recall * 100).toStringAsFixed(1)}%'
+          : '${(m.testF1 * 100).toStringAsFixed(1)}%';
+
+      return IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: StatTile(
+                value: '${(m.testAccuracy * 100).toStringAsFixed(1)}%',
+                label: isRtl ? 'الدقة الكلية' : 'Accuracy',
+                valueColor: v3.accentVioletSoft,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm + 2),
+            Expanded(
+              child: StatTile(
+                value: '${(m.testRecall * 100).toStringAsFixed(1)}%',
+                label: isRtl ? 'متوسط الاستدعاء' : 'Macro recall',
+                valueColor: v3.accentMint,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm + 2),
+            Expanded(
+              child: StatTile(
+                value: insomniaVal,
+                label: isRtl ? 'الأرق' : 'Insomnia',
+                valueColor: v3.accentRose,
+              ),
             ),
           ],
         ),
       );
     }
 
-    final isDiab = _selectedModel == 'diabetes';
-    final caught = isDiab ? '~81 of 100' : '~86 of 100';
-    final falseAlarms = isDiab ? '~42 of 100' : '~27 of 100';
-    final threshold = isDiab ? '0.29' : '0.33';
+    final primaryAccent =
+        _selectedModel == 'heart' ? v3.accentRose : v3.accentMint;
 
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            isDiab ? 'Diabetes Screening Report Card' : 'Heart Screening Report Card',
-            style: textTheme.titleLarge,
+          Expanded(
+            child: StatTile(
+              value: '${(m.testRecall * 100).toStringAsFixed(1)}%',
+              label: isRtl ? 'الاستدعاء' : 'Recall',
+              valueColor: primaryAccent,
+            ),
           ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            'Expected out-of-fold performance at served threshold t=$threshold:',
-            style: textTheme.bodySmall,
+          const SizedBox(width: AppSpacing.sm + 2),
+          Expanded(
+            child: StatTile(
+              value: '${(m.testPrecision * 100).toStringAsFixed(1)}%',
+              label: isRtl ? 'الدقة' : 'Precision',
+              valueColor: v3.accentLavender,
+            ),
           ),
-          const SizedBox(height: AppSpacing.md),
-          Row(
-            children: [
-              Expanded(
-                child: StatTile(
-                  value: caught,
-                  label: 'At-risk cases caught (Recall)',
-                  valueColor: c.riskLow,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: StatTile(
-                  value: falseAlarms,
-                  label: 'False alarms per 100 flagged',
-                  valueColor: c.riskMedium,
-                ),
-              ),
-            ],
+          const SizedBox(width: AppSpacing.sm + 2),
+          Expanded(
+            child: StatTile(
+              value: m.testRocAuc.toStringAsFixed(3),
+              label: 'AUC',
+              valueColor: v3.accentPeach,
+            ),
           ),
         ],
       ),
     );
+  }
+
+  String _limitationTitle(bool isRtl) {
+    if (_selectedModel == 'sleep') {
+      return isRtl
+          ? 'نموذج نوم تجريبي (٩ خصائص)'
+          : 'Experimental 9-feature Sleep model';
+    }
+    return isRtl
+        ? 'يتطلب قياسات سريرية متخصصة'
+        : 'Specialized clinical inputs required';
+  }
+
+  String _limitationSubtitle(bool isRtl) {
+    if (_selectedModel == 'sleep') {
+      return isRtl
+          ? 'تم التدريب على ٨٩ سجلاً اصطناعياً والاختبار على ٢٧ عينة. التقدير تعليمي وليس تشخيصاً.'
+          : 'Trained on 89 synthetic records and tested on 27 samples (limited Insomnia sensitivity). Educational demo only.';
+    }
+    if (_selectedModel == 'heart') {
+      return isRtl
+          ? 'تتطلب بعض المدخلات مثل التنظير التألقي واختبار الثلاسيميا فحوصات مستشفى متخصصة.'
+          : 'Fluoroscopy (ca) and Thalassemia scan require hospital imaging. This app is an educational demo.';
+    }
+    return isRtl
+        ? 'يتطلب الأنسولين وسماكة الجلد فحوصات مخبرية أو قياسات سريرية دقيقة. هذا التطبيق للعرض التعليمي فقط.'
+        : '2-Hour Serum Insulin and Skinfold Thickness require lab bloodwork or caliper tests. Educational demo only.';
   }
 
   Widget _buildTechnicalDetails(
     BuildContext context,
     ModelReport report,
-    AppColors c,
+    AppV3Tokens v3,
     TextTheme textTheme,
+    bool isRtl,
   ) {
+    final m = report.bestMetrics;
+    final rows = <(String, String)>[
+      (
+        isRtl ? 'الخوارزمية المعتمدة' : 'Best algorithm',
+        report.bestAlgorithm,
+      ),
+      (
+        isRtl ? 'دقة الاختبار المرجعي' : 'Holdout accuracy',
+        '${(m.testAccuracy * 100).toStringAsFixed(1)}%',
+      ),
+      (
+        isRtl ? 'معامل F1 / الاستدعاء' : 'Holdout F1 / Recall',
+        '${(m.testF1 * 100).toStringAsFixed(1)}% · ${(m.testRecall * 100).toStringAsFixed(1)}%',
+      ),
+      (
+        isRtl ? 'فجوة فرط التخصيص (AUC)' : 'Overfit gap (AUC)',
+        m.overfitGap.toStringAsFixed(3),
+      ),
+    ];
+
+    final chartColor = _selectedModel == 'sleep'
+        ? v3.accentVioletSoft
+        : _selectedModel == 'heart'
+            ? v3.accentRose
+            : v3.accentMint;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (_selectedModel != 'sleep') ...[
-          _kvRow('Operating Recall (OOF)', _selectedModel == 'diabetes' ? '80.8% (@ t=0.29)' : '85.6% (@ t=0.33)', textTheme),
-          _kvRow('Operating Precision (OOF)', _selectedModel == 'diabetes' ? '58.5%' : '73.1%', textTheme),
-          const Divider(),
-          _kvRow('Quality @ default 0.5 (Nested CV Recall)', _selectedModel == 'diabetes' ? '72.0% ± 5.0%' : '81.0% ± 6.8%', textTheme),
-          _kvRow('Quality @ default 0.5 (Nested CV AUC)', _selectedModel == 'diabetes' ? '0.845 ± 0.013' : '0.901 ± 0.015', textTheme),
-          const Divider(),
-          _kvRow('Secondary Holdout Recall', _selectedModel == 'diabetes' ? '81.5% (44/54)' : '100.0% (28/28, tiny sample)', textTheme),
-          _kvRow('Secondary Holdout Precision', _selectedModel == 'diabetes' ? '57.1% (33 FP)' : '75.7% (9 FP)', textTheme),
-        ] else ...[
-          _kvRow('Served Model', '9-Feature Logistic Regression (Setting B)', textTheme),
-          _kvRow('Nested CV Macro F1 (9 feat)', '0.682 ± 0.086', textTheme),
-          _kvRow('Nested CV Macro AUC (9 feat)', '0.793 ± 0.063', textTheme),
-          _kvRow('Ablation (12 feat vs 9 feat)', 'Within fold noise (std ~0.09–0.12)', textTheme),
-          _kvRow('Secondary Holdout (N=27)', 'Acc 70.4% | Macro Recall 62.2%', textTheme),
+        for (int i = 0; i < rows.length; i++) ...[
+          _kvRow(rows[i].$1, rows[i].$2, v3, textTheme),
+          if (i < rows.length - 1)
+            Divider(height: 1, thickness: 1, color: v3.borderSubtle),
         ],
         const SizedBox(height: AppSpacing.lg),
-        SectionHeader(title: 'Secondary Holdout Chart'),
-        const SizedBox(height: AppSpacing.sm),
+        Text(
+          isRtl ? 'مقارنة أداء الاختبار المرجعي' : 'Holdout comparison',
+          style: textTheme.titleSmall?.copyWith(
+            color: v3.textPrimary,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
         SizedBox(
           height: 190,
-          child: _buildChart(report.bestMetrics, c, textTheme),
+          child: _buildChart(m, v3, chartColor, textTheme),
         ),
       ],
     );
   }
 
-  Widget _kvRow(String label, String val, TextTheme textTheme) {
+  Widget _kvRow(
+    String label,
+    String val,
+    AppV3Tokens v3,
+    TextTheme textTheme,
+  ) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+      padding: const EdgeInsetsDirectional.symmetric(vertical: AppSpacing.sm + 2),
       child: Row(
         children: [
-          Expanded(child: Text(label, style: textTheme.bodySmall)),
+          Expanded(
+            child: Text(
+              label,
+              style: textTheme.bodySmall?.copyWith(color: v3.textSecondary),
+            ),
+          ),
           const SizedBox(width: AppSpacing.sm),
-          Text(val, style: textTheme.labelLarge),
+          Flexible(
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: Text(
+                val,
+                textAlign: TextAlign.end,
+                style: textTheme.labelLarge?.copyWith(
+                  color: v3.textPrimary,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildChart(AlgorithmMetric m, AppColors c, TextTheme textTheme) {
+  Widget _buildChart(
+    AlgorithmMetric m,
+    AppV3Tokens v3,
+    Color barColor,
+    TextTheme textTheme,
+  ) {
     final vals = [
       ('Acc', m.testAccuracy),
       ('Prec', m.testPrecision),
@@ -316,59 +575,74 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
       ('AUC', m.testRocAuc),
     ];
 
-    return BarChart(
-      BarChartData(
-        maxY: 1.0,
-        alignment: BarChartAlignment.spaceAround,
-        gridData: FlGridData(
-          show: true,
-          drawVerticalLine: false,
-          horizontalInterval: 0.25,
-          getDrawingHorizontalLine: (v) =>
-              FlLine(color: c.outline.withValues(alpha: 0.4), strokeWidth: 1),
-        ),
-        borderData: FlBorderData(show: false),
-        titlesData: FlTitlesData(
-          topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-          rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-          leftTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              reservedSize: 34,
-              interval: 0.25,
-              getTitlesWidget: (v, _) =>
-                  Text('${(v * 100).toInt()}%', style: textTheme.labelSmall),
-            ),
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: BarChart(
+        BarChartData(
+          maxY: 1.0,
+          alignment: BarChartAlignment.spaceAround,
+          gridData: FlGridData(
+            show: true,
+            drawVerticalLine: false,
+            horizontalInterval: 0.25,
+            getDrawingHorizontalLine: (v) =>
+                FlLine(color: v3.borderSubtle, strokeWidth: 1),
           ),
-          bottomTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              getTitlesWidget: (v, _) {
-                final i = v.toInt();
-                if (i < 0 || i >= vals.length) return const SizedBox.shrink();
-                return Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(vals[i].$1, style: textTheme.labelSmall),
-                );
-              },
-            ),
-          ),
-        ),
-        barGroups: List.generate(vals.length, (i) {
-          return BarChartGroupData(
-            x: i,
-            barRods: [
-              BarChartRodData(
-                toY: vals[i].$2.clamp(0.0, 1.0),
-                color: c.primary,
-                width: 20,
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(AppRadius.sm),
+          borderData: FlBorderData(show: false),
+          titlesData: FlTitlesData(
+            topTitles:
+                const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+            rightTitles:
+                const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+            leftTitles: AxisTitles(
+              sideTitles: SideTitles(
+                showTitles: true,
+                reservedSize: 36,
+                interval: 0.25,
+                getTitlesWidget: (v, _) => Text(
+                  '${(v * 100).toInt()}%',
+                  style: textTheme.labelSmall?.copyWith(
+                    color: v3.textSecondary,
+                  ),
                 ),
               ),
-            ],
-          );
-        }),
+            ),
+            bottomTitles: AxisTitles(
+              sideTitles: SideTitles(
+                showTitles: true,
+                getTitlesWidget: (v, _) {
+                  final i = v.toInt();
+                  if (i < 0 || i >= vals.length) return const SizedBox.shrink();
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      vals[i].$1,
+                      style: textTheme.labelSmall?.copyWith(
+                        color: v3.textSecondary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+          barGroups: List.generate(vals.length, (i) {
+            return BarChartGroupData(
+              x: i,
+              barRods: [
+                BarChartRodData(
+                  toY: vals[i].$2.clamp(0.0, 1.0),
+                  color: barColor,
+                  width: 20,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(AppRadius.sm),
+                  ),
+                ),
+              ],
+            );
+          }),
+        ),
       ),
     );
   }
