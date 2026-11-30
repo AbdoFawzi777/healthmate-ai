@@ -330,6 +330,20 @@ Prebuilt release APKs are distributed via **GitHub Releases** (not committed to 
 
 ## 13. Screenshots
 
+### UI v3 HTML Redesign (`redesign/html-v3`, captured on Android 15 `NIC-LX2`, see [DESIGN_V3.md](docs/DESIGN_V3.md))
+
+| Home (Dark) | Home (Light) | Home (Arabic RTL) |
+| :---: | :---: | :---: |
+| ![Home v3 Dark](docs/screenshots/v3/13_home_en_dark_with_last_check.png) | ![Home v3 Light](docs/screenshots/v3/29_home_en_light.png) | ![Home v3 Arabic](docs/screenshots/v3/34_home_ar_dark.png) |
+
+| Form Wizard (Diabetes) | Result (270° Gauge) | Sleep Result & Reliability |
+| :---: | :---: | :---: |
+| ![Form v3](docs/screenshots/v3/09_form_diabetes_step2_en_dark.png) | ![Result v3](docs/screenshots/v3/11_result_diabetes_en_dark.png) | ![Sleep Reliability v3](docs/screenshots/v3/21_result_sleep_reliability_en_dark.png) |
+
+| Model Report (Waffle Grid) | History (Swipe + Undo) | Settings (Appearance & RTL) |
+| :---: | :---: | :---: |
+| ![Report v3](docs/screenshots/v3/22_report_diabetes_en_dark.png) | ![History v3](docs/screenshots/v3/26_history_items_en_dark.png) | ![Settings v3](docs/screenshots/v3/05_settings_connected_en_dark.png) |
+
 ### UI v2 Redesign (`redesign/ui-v2`, captured on Android 15 `NIC-LX2`)
 
 | Home (Light) | Home (Dark) | Home (Arabic RTL) |
