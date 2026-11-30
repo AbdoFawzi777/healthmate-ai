@@ -366,6 +366,16 @@ Prebuilt release APKs are distributed via **GitHub Releases** (not committed to 
 
 ---
 
-## 14. License
+## 14. Known Limitations (v3)
+
+- **Share image/sheet omitted**: The HTML Result screen includes a Share button, which is omitted in v3 because `share_plus` is not in `pubspec.yaml` and no share-sheet flow is wired.
+- **Reliability card on Sleep only**: `"How reliable is this?"` is shown only on Sleep results (which carry real `89 train / 27 test`, `1/6 = 16.7%` Insomnia sensitivity facts), and omitted on Diabetes and Heart.
+- **Sleep wizard has 2 steps**: Diabetes and Heart use 3 wizard steps (`Basics · Vitals · Lab values`), whereas Sleep uses 2 steps (`Basics · Vitals`) because Sleep has no lab fields.
+- **No manual Save or dynamic Result threshold**: Predictions auto-save to History, and `/predict` does not return a threshold field for the Result gauge.
+- **320dp / Landscape**: Verified with zero `RenderFlex` overflows in `adb logcat -d -s flutter` at `320dp` width (`640x1604`) and landscape rotation.
+
+---
+
+## 15. License
 
 This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details.
