@@ -411,12 +411,20 @@ class _FormScreenState extends State<FormScreen> {
                           AppSpacing.screenHorizontal,
                           AppSpacing.xl,
                         ),
-                        children: const [
-                          SkeletonLoader(height: 56),
-                          SizedBox(height: AppSpacing.md),
-                          SkeletonLoader(height: 180),
-                          SizedBox(height: AppSpacing.md),
-                          SkeletonLoader(height: 130),
+                        children: [
+                          if (provider.isWakingUp) ...[
+                            InfoBanner(
+                              variant: InfoBannerVariant.peach,
+                              title: loc.tr('waking_server_title'),
+                              subtitle: loc.tr('waking_server_body'),
+                            ),
+                            const SizedBox(height: AppSpacing.md),
+                          ],
+                          const SkeletonLoader(height: 56),
+                          const SizedBox(height: AppSpacing.md),
+                          const SkeletonLoader(height: 180),
+                          const SizedBox(height: AppSpacing.md),
+                          const SkeletonLoader(height: 130),
                         ],
                       )
                     : _schema == null
@@ -1197,10 +1205,20 @@ class _FormScreenState extends State<FormScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (provider.isPredicting && provider.isWakingUp) ...[
+                InfoBanner(
+                  variant: InfoBannerVariant.peach,
+                  title: loc.tr('waking_server_title'),
+                  subtitle: loc.tr('waking_server_body'),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+              ],
               PrimaryGradientButton(
                 label: isFinal ? loc.tr('get_my_estimate') : loc.tr('next'),
                 isLoading: provider.isPredicting,
-                loadingLabel: loc.tr('evaluating'),
+                loadingLabel: provider.isWakingUp
+                    ? loc.tr('waking_server_title')
+                    : loc.tr('evaluating'),
                 onPressed: provider.isPredicting
                     ? null
                     : () => isFinal ? _submit(steps) : _nextStep(steps),

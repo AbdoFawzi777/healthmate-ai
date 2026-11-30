@@ -16,6 +16,7 @@ class HealthProvider with ChangeNotifier {
 
   bool _isLoading = false;
   bool _isPredicting = false;
+  bool _isWakingUp = false;
   String? _errorMessage;
   String? _technicalErrorDetails;
   List<String>? _errorDetails;
@@ -32,6 +33,7 @@ class HealthProvider with ChangeNotifier {
 
   bool get isLoading => _isLoading;
   bool get isPredicting => _isPredicting;
+  bool get isWakingUp => _isWakingUp;
   String? get errorMessage => _errorMessage;
   String? get technicalErrorDetails => _technicalErrorDetails;
   List<String>? get errorDetails => _errorDetails;
@@ -71,19 +73,30 @@ class HealthProvider with ChangeNotifier {
     }
 
     _isLoading = true;
+    _isWakingUp = false;
     _errorMessage = null;
     _technicalErrorDetails = null;
     _errorDetails = null;
     notifyListeners();
 
     try {
-      final schema = await apiService.fetchSchema(modelId);
+      final schema = await apiService.fetchSchema(
+        modelId,
+        onWaking: () {
+          if (!_isWakingUp) {
+            _isWakingUp = true;
+            notifyListeners();
+          }
+        },
+      );
       _schemas[modelId] = schema;
       _isLoading = false;
+      _isWakingUp = false;
       notifyListeners();
       return schema;
     } catch (e) {
       _isLoading = false;
+      _isWakingUp = false;
       _errorMessage = _toFriendlyError(e);
       notifyListeners();
       return null;
@@ -95,27 +108,40 @@ class HealthProvider with ChangeNotifier {
     required Map<String, dynamic> inputs,
   }) async {
     _isPredicting = true;
+    _isWakingUp = false;
     _errorMessage = null;
     _technicalErrorDetails = null;
     _errorDetails = null;
     notifyListeners();
 
     try {
-      final result = await apiService.predict(modelId, inputs);
+      final result = await apiService.predict(
+        modelId,
+        inputs,
+        onWaking: () {
+          if (!_isWakingUp) {
+            _isWakingUp = true;
+            notifyListeners();
+          }
+        },
+      );
       _lastPrediction = result;
       await historyService.savePrediction(result);
       await loadHistory();
       _isPredicting = false;
+      _isWakingUp = false;
       notifyListeners();
       return result;
     } on ApiException catch (e) {
       _isPredicting = false;
+      _isWakingUp = false;
       _errorMessage = _toFriendlyError(e);
       _errorDetails = e.details;
       notifyListeners();
       return null;
     } catch (e) {
       _isPredicting = false;
+      _isWakingUp = false;
       _errorMessage = _toFriendlyError(e);
       notifyListeners();
       return null;
@@ -124,16 +150,26 @@ class HealthProvider with ChangeNotifier {
 
   Future<void> loadMetrics() async {
     _isLoading = true;
+    _isWakingUp = false;
     _errorMessage = null;
     _technicalErrorDetails = null;
     notifyListeners();
 
     try {
-      _metrics = await apiService.fetchAllMetrics();
+      _metrics = await apiService.fetchAllMetrics(
+        onWaking: () {
+          if (!_isWakingUp) {
+            _isWakingUp = true;
+            notifyListeners();
+          }
+        },
+      );
       _isLoading = false;
+      _isWakingUp = false;
       notifyListeners();
     } catch (e) {
       _isLoading = false;
+      _isWakingUp = false;
       _errorMessage = _toFriendlyError(e);
       notifyListeners();
     }
