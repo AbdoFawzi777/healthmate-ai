@@ -119,12 +119,20 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
                         AppSpacing.screenHorizontal,
                         118,
                       ),
-                      children: const [
-                        SkeletonLoader(height: 52),
-                        SizedBox(height: AppSpacing.lg),
-                        SkeletonLoader(height: 260),
-                        SizedBox(height: AppSpacing.md),
-                        SkeletonLoader(height: 100),
+                      children: [
+                        if (provider.isWakingUp) ...[
+                          InfoBanner(
+                            variant: InfoBannerVariant.peach,
+                            title: loc.tr('waking_server_title'),
+                            subtitle: loc.tr('waking_server_body'),
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                        ],
+                        const SkeletonLoader(height: 52),
+                        const SizedBox(height: AppSpacing.lg),
+                        const SkeletonLoader(height: 260),
+                        const SizedBox(height: AppSpacing.md),
+                        const SkeletonLoader(height: 100),
                       ],
                     )
                   : provider.metrics.isEmpty

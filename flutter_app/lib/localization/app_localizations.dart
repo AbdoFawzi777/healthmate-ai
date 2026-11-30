@@ -80,6 +80,10 @@ class AppLocalizations {
       'server_url': 'API Base URL',
       'server_status': 'Connection',
       'connected': 'Connected',
+      'status_waking': 'Waking',
+      'waking_server_title': 'Waking up the server...',
+      'waking_server_body':
+          'Waking up the server, this can take up to a minute...',
       'disconnected': 'Disconnected',
       'test_connection': 'Test connection',
       'theme_mode': 'Appearance',
@@ -203,6 +207,10 @@ class AppLocalizations {
       'server_url': 'رابط الخادم (API)',
       'server_status': 'الاتصال',
       'connected': 'متصل',
+      'status_waking': 'جاري التشغيل',
+      'waking_server_title': 'جاري تشغيل الخادم...',
+      'waking_server_body':
+          'جاري تشغيل الخادم، قد يستغرق ذلك حتى دقيقة واحدة...',
       'disconnected': 'غير متصل',
       'test_connection': 'اختبار الاتصال',
       'theme_mode': 'المظهر',

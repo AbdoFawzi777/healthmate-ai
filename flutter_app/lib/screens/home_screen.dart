@@ -57,7 +57,14 @@ class _MainShellState extends State<MainShell> {
   Future<void> _checkBackendHealth() async {
     final settings = Provider.of<SettingsProvider>(context, listen: false);
     final health = Provider.of<HealthProvider>(context, listen: false);
-    final ok = await health.apiService.checkHealth();
+    settings.setWakingUp(false);
+    final ok = await health.apiService.checkHealth(
+      onWaking: () {
+        if (mounted) settings.setWakingUp(true);
+      },
+    );
+    if (!mounted) return;
+    settings.setWakingUp(false);
     settings.setConnectionStatus(ok);
   }
 
@@ -323,9 +330,12 @@ class _HomeDashboard extends StatelessWidget {
                 const SizedBox(width: AppSpacing.sm),
                 StatusDot(
                   isOnline: settings.isServerConnected,
-                  label: settings.isServerConnected
-                      ? loc.tr('connected')
-                      : loc.tr('offline'),
+                  isWaking: settings.isWakingUp,
+                  label: settings.isWakingUp
+                      ? loc.tr('status_waking')
+                      : (settings.isServerConnected
+                          ? loc.tr('connected')
+                          : loc.tr('offline')),
                 ),
               ],
             ),

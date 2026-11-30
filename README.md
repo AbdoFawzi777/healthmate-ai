@@ -15,6 +15,14 @@
 2. **Cardiovascular Disease Risk Estimation**: Analyzing diagnostic features from the UCI Cleveland Heart Disease benchmark.
 3. **Sleep Pattern Risk Estimation**: Categorizing Normal vs. Sleep Apnea vs. Insomnia patterns from lifestyle factors.
 
+### Try It (Android APK)
+- **Download**: *[APK download link will be added after GitHub Release is published]* (see [TEAM_TESTING.md](docs/TEAM_TESTING.md) for install steps & privacy notes).
+- **Disclaimer**: Strictly educational; **not a medical device or diagnosis**. Use demo values only on the public test server.
+
+### Backend (Cloud API)
+- Hosted on **Render (Free Plan)** via [render.yaml](render.yaml) (`gunicorn` single worker, Python `3.11.17`). See [DEPLOY_RENDER.md](docs/DEPLOY_RENDER.md) for deployment instructions.
+- **Cold start**: The free tier spins down after 15 minutes idle; the first request after sleep may take up to **~60 seconds** while the server wakes up.
+
 ---
 
 ## 2. System Architecture

@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:healthmate_ai/config/app_config.dart';
 import 'package:healthmate_ai/main.dart';
 import 'package:healthmate_ai/theme/app_theme.dart';
 import 'package:healthmate_ai/widgets/floating_nav_bar.dart';
+import 'package:healthmate_ai/widgets/info_banner.dart';
 import 'package:healthmate_ai/widgets/risk_gauge.dart';
 import 'package:healthmate_ai/widgets/segmented_tabs.dart';
 import 'package:healthmate_ai/widgets/state_views.dart';
+import 'package:healthmate_ai/widgets/status_dot.dart';
 import 'package:healthmate_ai/widgets/v3_icons.dart';
 import 'package:healthmate_ai/widgets/waffle_grid.dart';
 
@@ -131,5 +134,43 @@ void main() {
     expect(find.byType(WaffleGrid), findsOneWidget);
     await tester.tap(find.text('History'));
     expect(tab, equals(2));
+  });
+
+  testWidgets('AppConfig defaultBaseUrl and waking state render at 1.5x scale',
+      (WidgetTester tester) async {
+    expect(AppConfig.defaultBaseUrl, isNotEmpty);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.darkTheme,
+        home: MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(1.5)),
+          child: const Scaffold(
+            body: Padding(
+              padding: EdgeInsets.all(16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  StatusDot(isOnline: false, isWaking: true, label: 'Waking'),
+                  SizedBox(height: 12),
+                  InfoBanner(
+                    variant: InfoBannerVariant.peach,
+                    title: 'Waking up the server...',
+                    subtitle:
+                        'Waking up the server, this can take up to a minute...',
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Waking'), findsOneWidget);
+    expect(
+      find.text('Waking up the server, this can take up to a minute...'),
+      findsOneWidget,
+    );
   });
 }

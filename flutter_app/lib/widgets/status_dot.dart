@@ -5,11 +5,13 @@ import '../theme/design_tokens.dart';
 /// pulsing `accentMint` halo dot when connected, `accentRose` when offline).
 class StatusDot extends StatefulWidget {
   final bool isOnline;
+  final bool isWaking;
   final String label;
 
   const StatusDot({
     super.key,
     required this.isOnline,
+    this.isWaking = false,
     required this.label,
   });
 
@@ -39,14 +41,15 @@ class _StatusDotState extends State<StatusDot>
   @override
   void didUpdateWidget(covariant StatusDot oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.isOnline != widget.isOnline) {
+    if (oldWidget.isOnline != widget.isOnline ||
+        oldWidget.isWaking != widget.isWaking) {
       _syncAnimation();
     }
   }
 
   void _syncAnimation() {
     final disableAnim = MediaQuery.disableAnimationsOf(context);
-    if (widget.isOnline && !disableAnim) {
+    if ((widget.isOnline || widget.isWaking) && !disableAnim) {
       if (!_pulseController.isAnimating) {
         _pulseController.repeat();
       }
@@ -65,7 +68,9 @@ class _StatusDotState extends State<StatusDot>
   @override
   Widget build(BuildContext context) {
     final v3 = AppV3Tokens.of(context);
-    final dotColor = widget.isOnline ? v3.accentMint : v3.accentRose;
+    final dotColor = widget.isWaking
+        ? v3.accentPeach
+        : (widget.isOnline ? v3.accentMint : v3.accentRose);
     final disableAnim = MediaQuery.disableAnimationsOf(context);
 
     return Semantics(
@@ -89,7 +94,7 @@ class _StatusDotState extends State<StatusDot>
               child: Stack(
                 alignment: Alignment.center,
                 children: [
-                  if (widget.isOnline && !disableAnim)
+                  if ((widget.isOnline || widget.isWaking) && !disableAnim)
                     AnimatedBuilder(
                       animation: _pulseController,
                       builder: (context, _) {

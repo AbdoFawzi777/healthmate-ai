@@ -12,12 +12,14 @@ class SettingsProvider with ChangeNotifier {
   Locale _locale = const Locale('en');
   bool _isServerConnected = false;
   bool _isCheckingConnection = false;
+  bool _isWakingUp = false;
 
   String get baseUrl => _baseUrl;
   ThemeMode get themeMode => _themeMode;
   Locale get locale => _locale;
   bool get isServerConnected => _isServerConnected;
   bool get isCheckingConnection => _isCheckingConnection;
+  bool get isWakingUp => _isWakingUp;
 
   SettingsProvider() {
     _loadPreferences();
@@ -72,6 +74,14 @@ class SettingsProvider with ChangeNotifier {
 
   void setIsCheckingConnection(bool checking) {
     _isCheckingConnection = checking;
+    if (!checking) _isWakingUp = false;
     notifyListeners();
+  }
+
+  void setWakingUp(bool waking) {
+    if (_isWakingUp != waking) {
+      _isWakingUp = waking;
+      notifyListeners();
+    }
   }
 }

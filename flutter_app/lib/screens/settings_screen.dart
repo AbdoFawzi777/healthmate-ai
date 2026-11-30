@@ -50,7 +50,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
     health.updateApiBaseUrl(url);
 
     settings.setIsCheckingConnection(true);
-    final isOk = await health.apiService.checkHealth();
+    final isOk = await health.apiService.checkHealth(
+      onWaking: () {
+        if (mounted) settings.setWakingUp(true);
+      },
+    );
     settings.setIsCheckingConnection(false);
     settings.setConnectionStatus(isOk);
 
@@ -162,9 +166,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     const SizedBox(width: AppSpacing.sm),
                     StatusDot(
                       isOnline: settings.isServerConnected,
-                      label: settings.isServerConnected
-                          ? loc.tr('connected')
-                          : loc.tr('offline'),
+                      isWaking: settings.isWakingUp,
+                      label: settings.isWakingUp
+                          ? loc.tr('status_waking')
+                          : (settings.isServerConnected
+                              ? loc.tr('connected')
+                              : loc.tr('offline')),
                     ),
                   ],
                 ),
@@ -212,9 +219,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   label: loc.tr('test_connection'),
                   icon: Icons.network_check_rounded,
                   isLoading: settings.isCheckingConnection,
+                  loadingLabel: settings.isWakingUp
+                      ? loc.tr('waking_server_title')
+                      : null,
                   onPressed: _testConnection,
                 ),
-                if (_connectionFeedback != null) ...[
+                if (settings.isCheckingConnection && settings.isWakingUp) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  InfoBanner(
+                    variant: InfoBannerVariant.peach,
+                    title: loc.tr('waking_server_title'),
+                    subtitle: loc.tr('waking_server_body'),
+                  ),
+                ] else if (_connectionFeedback != null) ...[
                   const SizedBox(height: AppSpacing.md),
                   InfoBanner(
                     variant: (_connectionSuccess ?? false)
