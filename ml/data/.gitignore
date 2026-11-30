@@ -1,0 +1,6 @@
+# Ignore temporary or cache files in data
+*.tmp
+*.bak
+.DS_Store
+
+# Note: Raw small CSV datasets can be tracked or excluded as needed.

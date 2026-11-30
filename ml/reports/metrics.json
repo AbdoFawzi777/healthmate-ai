@@ -1,0 +1,959 @@
+{
+  "generated_at": "2026-11-24T13:18:48.249647",
+  "training_environment": {
+    "scikit_learn": "1.4.2",
+    "xgboost": "2.1.4",
+    "numpy": "1.26.4",
+    "pandas": "2.3.3",
+    "joblib": "1.6.0",
+    "python": "3.11.17"
+  },
+  "headline_disclosure": "Cross-Validation results (Nested CV and OOF threshold optimization) are the primary headline benchmarks. Single holdout test metrics are secondary figures. Sleep model uses Setting (B) with train-only conflict resolution.",
+  "models": {
+    "diabetes": {
+      "best_algorithm": "LogisticRegression",
+      "metrics": {
+        "algorithm": "LogisticRegression",
+        "best_params": {
+          "classifier__C": 0.1
+        },
+        "cv_repeated_5x3": {
+          "accuracy_mean": 0.7595,
+          "accuracy_std": 0.04,
+          "precision_mean": 0.6494,
+          "precision_std": 0.0729,
+          "recall_mean": 0.7136,
+          "recall_std": 0.0538,
+          "f1_mean": 0.6754,
+          "f1_std": 0.0363,
+          "roc_auc_mean": 0.8442,
+          "roc_auc_std": 0.026
+        },
+        "test_accuracy": 0.7208,
+        "test_precision": 0.5846,
+        "test_recall": 0.7037,
+        "test_f1": 0.6387,
+        "test_roc_auc": 0.8046,
+        "overfit_gap_auc": 0.0396,
+        "model_served": "CalibratedClassifierCV (Platt scaling, sigmoid, 5-fold CV)",
+        "threshold_tuning": {
+          "target_recall": 0.8,
+          "selected_decision_threshold": 0.29,
+          "tuning_source": "Out-Of-Fold (OOF) cross-validation on X_train only (never test data)",
+          "oof_recall": 0.8084,
+          "oof_precision": 0.5845,
+          "oof_fpr": 0.3075,
+          "oof_false_positive_count": 123,
+          "holdout_test_recall_at_threshold": 0.8148,
+          "holdout_test_precision_at_threshold": 0.5714,
+          "holdout_confusion_matrix_at_threshold": [
+            [
+              67,
+              33
+            ],
+            [
+              10,
+              44
+            ]
+          ]
+        },
+        "calibration": {
+          "method": "sigmoid (Platt scaling)",
+          "internal_cv_folds": 5,
+          "raw_brier_score": 0.1846,
+          "calibrated_brier_score": 0.1735
+        },
+        "nested_cv": {
+          "accuracy_mean": 0.7671,
+          "accuracy_std": 0.0081,
+          "precision_mean": 0.6515,
+          "precision_std": 0.0203,
+          "recall_mean": 0.7198,
+          "recall_std": 0.05,
+          "f1_mean": 0.6823,
+          "f1_std": 0.0168,
+          "roc_auc_mean": 0.845,
+          "roc_auc_std": 0.013
+        },
+        "recall_metrics": {
+          "operating_headline_recall": 0.8084,
+          "operating_headline_precision": 0.5845,
+          "operating_decision_threshold": 0.29,
+          "operating_headline_summary": "Expected Recall: 80.8%, Expected Precision: 58.5% (@ served threshold t=0.29)",
+          "nested_cv_quality_default_threshold": {
+            "label": "Model quality at default threshold 0.5",
+            "nested_cv_recall": "72.0% \u00b1 5.0%",
+            "nested_cv_roc_auc": "0.8450 \u00b1 0.0130",
+            "nested_cv_mean": 0.7198,
+            "nested_cv_std": 0.05
+          },
+          "secondary_holdout": {
+            "test_sample_note": "Holdout test set (N=154, 54 positive cases)",
+            "holdout_recall_at_decision_threshold": 0.8148,
+            "holdout_precision_at_decision_threshold": 0.5714,
+            "holdout_recall_at_05_threshold": 0.5,
+            "bootstrap_95_ci": [
+              0.7017,
+              0.9138
+            ]
+          },
+          "headline_nested_cv_recall": "72.0% \u00b1 5.0%",
+          "nested_cv_mean": 0.7198,
+          "nested_cv_std": 0.05,
+          "repeated_cv_mean": 0.7136,
+          "repeated_cv_std": 0.0538,
+          "holdout_test_at_decision_threshold": 0.8148,
+          "holdout_test_at_05_threshold": 0.5,
+          "bootstrap_95_ci": [
+            0.7017,
+            0.9138
+          ]
+        },
+        "bootstrap_95_ci": {
+          "recall_95_ci": [
+            0.7017,
+            0.9138
+          ],
+          "roc_auc_95_ci": [
+            0.7318,
+            0.8737
+          ]
+        },
+        "confusion_matrix": [
+          [
+            67,
+            33
+          ],
+          [
+            10,
+            44
+          ]
+        ],
+        "feature_importances": {
+          "glucose": 1.0529,
+          "blood_pressure": 0.0952,
+          "skin_thickness": 0.0933,
+          "insulin": 0.0553,
+          "bmi": 0.5405,
+          "pregnancies": 0.3169,
+          "diabetes_pedigree": 0.2273,
+          "age": 0.2125
+        },
+        "specialized_lab_inputs": [
+          {
+            "field": "insulin",
+            "note": "Requires 2-hour oral glucose tolerance test (OGTT) blood draw."
+          },
+          {
+            "field": "skin_thickness",
+            "note": "Requires clinical caliper measurement."
+          }
+        ]
+      },
+      "all_algorithms_comparison": [
+        {
+          "algorithm": "LogisticRegression",
+          "best_params": {
+            "classifier__C": 0.1
+          },
+          "cv_repeated_5x3": {
+            "accuracy_mean": 0.7595,
+            "accuracy_std": 0.04,
+            "precision_mean": 0.6494,
+            "precision_std": 0.0729,
+            "recall_mean": 0.7136,
+            "recall_std": 0.0538,
+            "f1_mean": 0.6754,
+            "f1_std": 0.0363,
+            "roc_auc_mean": 0.8442,
+            "roc_auc_std": 0.026
+          },
+          "test_accuracy": 0.7208,
+          "test_precision": 0.5846,
+          "test_recall": 0.7037,
+          "test_f1": 0.6387,
+          "test_roc_auc": 0.8046,
+          "overfit_gap_auc": 0.0396,
+          "model_served": "CalibratedClassifierCV (Platt scaling, sigmoid, 5-fold CV)",
+          "threshold_tuning": {
+            "target_recall": 0.8,
+            "selected_decision_threshold": 0.29,
+            "tuning_source": "Out-Of-Fold (OOF) cross-validation on X_train only (never test data)",
+            "oof_recall": 0.8084,
+            "oof_precision": 0.5845,
+            "oof_fpr": 0.3075,
+            "oof_false_positive_count": 123,
+            "holdout_test_recall_at_threshold": 0.8148,
+            "holdout_test_precision_at_threshold": 0.5714,
+            "holdout_confusion_matrix_at_threshold": [
+              [
+                67,
+                33
+              ],
+              [
+                10,
+                44
+              ]
+            ]
+          },
+          "calibration": {
+            "method": "sigmoid (Platt scaling)",
+            "internal_cv_folds": 5,
+            "raw_brier_score": 0.1846,
+            "calibrated_brier_score": 0.1735
+          },
+          "nested_cv": {
+            "accuracy_mean": 0.7671,
+            "accuracy_std": 0.0081,
+            "precision_mean": 0.6515,
+            "precision_std": 0.0203,
+            "recall_mean": 0.7198,
+            "recall_std": 0.05,
+            "f1_mean": 0.6823,
+            "f1_std": 0.0168,
+            "roc_auc_mean": 0.845,
+            "roc_auc_std": 0.013
+          },
+          "recall_metrics": {
+            "operating_headline_recall": 0.8084,
+            "operating_headline_precision": 0.5845,
+            "operating_decision_threshold": 0.29,
+            "operating_headline_summary": "Expected Recall: 80.8%, Expected Precision: 58.5% (@ served threshold t=0.29)",
+            "nested_cv_quality_default_threshold": {
+              "label": "Model quality at default threshold 0.5",
+              "nested_cv_recall": "72.0% \u00b1 5.0%",
+              "nested_cv_roc_auc": "0.8450 \u00b1 0.0130",
+              "nested_cv_mean": 0.7198,
+              "nested_cv_std": 0.05
+            },
+            "secondary_holdout": {
+              "test_sample_note": "Holdout test set (N=154, 54 positive cases)",
+              "holdout_recall_at_decision_threshold": 0.8148,
+              "holdout_precision_at_decision_threshold": 0.5714,
+              "holdout_recall_at_05_threshold": 0.5,
+              "bootstrap_95_ci": [
+                0.7017,
+                0.9138
+              ]
+            },
+            "headline_nested_cv_recall": "72.0% \u00b1 5.0%",
+            "nested_cv_mean": 0.7198,
+            "nested_cv_std": 0.05,
+            "repeated_cv_mean": 0.7136,
+            "repeated_cv_std": 0.0538,
+            "holdout_test_at_decision_threshold": 0.8148,
+            "holdout_test_at_05_threshold": 0.5,
+            "bootstrap_95_ci": [
+              0.7017,
+              0.9138
+            ]
+          },
+          "bootstrap_95_ci": {
+            "recall_95_ci": [
+              0.7017,
+              0.9138
+            ],
+            "roc_auc_95_ci": [
+              0.7318,
+              0.8737
+            ]
+          },
+          "confusion_matrix": [
+            [
+              67,
+              33
+            ],
+            [
+              10,
+              44
+            ]
+          ],
+          "feature_importances": {
+            "glucose": 1.0529,
+            "blood_pressure": 0.0952,
+            "skin_thickness": 0.0933,
+            "insulin": 0.0553,
+            "bmi": 0.5405,
+            "pregnancies": 0.3169,
+            "diabetes_pedigree": 0.2273,
+            "age": 0.2125
+          },
+          "specialized_lab_inputs": [
+            {
+              "field": "insulin",
+              "note": "Requires 2-hour oral glucose tolerance test (OGTT) blood draw."
+            },
+            {
+              "field": "skin_thickness",
+              "note": "Requires clinical caliper measurement."
+            }
+          ]
+        },
+        {
+          "algorithm": "RandomForest",
+          "best_params": {
+            "classifier__max_depth": 3,
+            "classifier__min_samples_split": 2,
+            "classifier__n_estimators": 50
+          },
+          "cv_repeated_5x3": {
+            "accuracy_mean": 0.7574,
+            "accuracy_std": 0.0386,
+            "precision_mean": 0.6296,
+            "precision_std": 0.0601,
+            "recall_mean": 0.7681,
+            "recall_std": 0.0638,
+            "f1_mean": 0.6887,
+            "f1_std": 0.041,
+            "roc_auc_mean": 0.8326,
+            "roc_auc_std": 0.0355
+          },
+          "test_accuracy": 0.7338,
+          "test_precision": 0.589,
+          "test_recall": 0.7963,
+          "test_f1": 0.6772,
+          "test_roc_auc": 0.8076,
+          "overfit_gap_auc": 0.025
+        },
+        {
+          "algorithm": "XGBoost",
+          "best_params": {
+            "classifier__learning_rate": 0.1,
+            "classifier__max_depth": 3,
+            "classifier__n_estimators": 50
+          },
+          "cv_repeated_5x3": {
+            "accuracy_mean": 0.7438,
+            "accuracy_std": 0.0356,
+            "precision_mean": 0.6166,
+            "precision_std": 0.0574,
+            "recall_mean": 0.7322,
+            "recall_std": 0.0767,
+            "f1_mean": 0.6654,
+            "f1_std": 0.0412,
+            "roc_auc_mean": 0.827,
+            "roc_auc_std": 0.0299
+          },
+          "test_accuracy": 0.7208,
+          "test_precision": 0.5821,
+          "test_recall": 0.7222,
+          "test_f1": 0.6446,
+          "test_roc_auc": 0.8133,
+          "overfit_gap_auc": 0.0137
+        }
+      ],
+      "model_file": "diabetes_model.joblib"
+    },
+    "heart_disease": {
+      "best_algorithm": "LogisticRegression",
+      "metrics": {
+        "algorithm": "LogisticRegression",
+        "best_params": {
+          "classifier__C": 0.1
+        },
+        "cv_repeated_5x3": {
+          "accuracy_mean": 0.8181,
+          "accuracy_std": 0.0522,
+          "precision_mean": 0.8154,
+          "precision_std": 0.0725,
+          "recall_mean": 0.7891,
+          "recall_std": 0.0864,
+          "f1_mean": 0.7983,
+          "f1_std": 0.0596,
+          "roc_auc_mean": 0.8948,
+          "roc_auc_std": 0.0415
+        },
+        "test_accuracy": 0.9016,
+        "test_precision": 0.8667,
+        "test_recall": 0.9286,
+        "test_f1": 0.8966,
+        "test_roc_auc": 0.9643,
+        "overfit_gap_auc": -0.0695,
+        "model_served": "CalibratedClassifierCV (Platt scaling, sigmoid, 5-fold CV)",
+        "threshold_tuning": {
+          "target_recall": 0.85,
+          "selected_decision_threshold": 0.33,
+          "tuning_source": "Out-Of-Fold (OOF) cross-validation on X_train only (never test data)",
+          "oof_recall": 0.8559,
+          "oof_precision": 0.7308,
+          "oof_fpr": 0.2672,
+          "oof_false_positive_count": 35,
+          "holdout_test_recall_at_threshold": 1.0,
+          "holdout_test_precision_at_threshold": 0.7568,
+          "holdout_confusion_matrix_at_threshold": [
+            [
+              24,
+              9
+            ],
+            [
+              0,
+              28
+            ]
+          ]
+        },
+        "calibration": {
+          "method": "sigmoid (Platt scaling)",
+          "internal_cv_folds": 5,
+          "raw_brier_score": 0.0889,
+          "calibrated_brier_score": 0.0835
+        },
+        "nested_cv": {
+          "accuracy_mean": 0.8345,
+          "accuracy_std": 0.0238,
+          "precision_mean": 0.8297,
+          "precision_std": 0.0431,
+          "recall_mean": 0.8099,
+          "recall_std": 0.068,
+          "f1_mean": 0.8167,
+          "f1_std": 0.0299,
+          "roc_auc_mean": 0.9011,
+          "roc_auc_std": 0.0145
+        },
+        "recall_metrics": {
+          "operating_headline_recall": 0.8559,
+          "operating_headline_precision": 0.7308,
+          "operating_decision_threshold": 0.33,
+          "operating_headline_summary": "Expected Recall: 85.6%, Expected Precision: 73.1% (@ served threshold t=0.33)",
+          "nested_cv_quality_default_threshold": {
+            "label": "Model quality at default threshold 0.5",
+            "nested_cv_recall": "81.0% \u00b1 6.8%",
+            "nested_cv_roc_auc": "0.9011 \u00b1 0.0145",
+            "nested_cv_mean": 0.8099,
+            "nested_cv_std": 0.068
+          },
+          "secondary_holdout": {
+            "test_sample_note": "Holdout test set is a tiny sample (N=61, only 28 positive cases: 28/28 detected)",
+            "holdout_recall_at_decision_threshold": 1.0,
+            "holdout_precision_at_decision_threshold": 0.7568,
+            "holdout_recall_at_05_threshold": 0.9286,
+            "bootstrap_95_ci": [
+              1.0,
+              1.0
+            ]
+          },
+          "headline_nested_cv_recall": "81.0% \u00b1 6.8%",
+          "nested_cv_mean": 0.8099,
+          "nested_cv_std": 0.068,
+          "repeated_cv_mean": 0.7891,
+          "repeated_cv_std": 0.0864,
+          "holdout_test_at_decision_threshold": 1.0,
+          "holdout_test_at_05_threshold": 0.9286,
+          "bootstrap_95_ci": [
+            1.0,
+            1.0
+          ]
+        },
+        "bootstrap_95_ci": {
+          "recall_95_ci": [
+            1.0,
+            1.0
+          ],
+          "roc_auc_95_ci": [
+            0.9186,
+            0.9935
+          ]
+        },
+        "confusion_matrix": [
+          [
+            24,
+            9
+          ],
+          [
+            0,
+            28
+          ]
+        ],
+        "feature_importances": {
+          "age": 0.0028,
+          "trestbps": 0.2421,
+          "chol": 0.1125,
+          "thalach": 0.346,
+          "oldpeak": 0.3209,
+          "sex_0.0": 0.2812,
+          "sex_1.0": 0.2825,
+          "cp_1.0": 0.0051,
+          "cp_2.0": 0.1002,
+          "cp_3.0": 0.3976,
+          "cp_4.0": 0.5042,
+          "fbs_0.0": 0.0301,
+          "fbs_1.0": 0.0288,
+          "restecg_0.0": 0.1452,
+          "restecg_1.0": 0.0231,
+          "restecg_2.0": 0.1696,
+          "exang_0.0": 0.2088,
+          "exang_1.0": 0.2101,
+          "slope_1.0": 0.1737,
+          "slope_2.0": 0.2919,
+          "slope_3.0": 0.1169,
+          "ca_0.0": 0.5654,
+          "ca_1.0": 0.3132,
+          "ca_2.0": 0.1855,
+          "ca_3.0": 0.068,
+          "thal_3.0": 0.4785,
+          "thal_6.0": 0.0846,
+          "thal_7.0": 0.5644
+        },
+        "specialized_lab_inputs": [
+          {
+            "field": "ca",
+            "note": "Requires cardiac catheterization fluoroscopy."
+          },
+          {
+            "field": "thalassemia",
+            "note": "Requires nuclear myocardial stress perfusion imaging."
+          }
+        ]
+      },
+      "all_algorithms_comparison": [
+        {
+          "algorithm": "LogisticRegression",
+          "best_params": {
+            "classifier__C": 0.1
+          },
+          "cv_repeated_5x3": {
+            "accuracy_mean": 0.8181,
+            "accuracy_std": 0.0522,
+            "precision_mean": 0.8154,
+            "precision_std": 0.0725,
+            "recall_mean": 0.7891,
+            "recall_std": 0.0864,
+            "f1_mean": 0.7983,
+            "f1_std": 0.0596,
+            "roc_auc_mean": 0.8948,
+            "roc_auc_std": 0.0415
+          },
+          "test_accuracy": 0.9016,
+          "test_precision": 0.8667,
+          "test_recall": 0.9286,
+          "test_f1": 0.8966,
+          "test_roc_auc": 0.9643,
+          "overfit_gap_auc": -0.0695,
+          "model_served": "CalibratedClassifierCV (Platt scaling, sigmoid, 5-fold CV)",
+          "threshold_tuning": {
+            "target_recall": 0.85,
+            "selected_decision_threshold": 0.33,
+            "tuning_source": "Out-Of-Fold (OOF) cross-validation on X_train only (never test data)",
+            "oof_recall": 0.8559,
+            "oof_precision": 0.7308,
+            "oof_fpr": 0.2672,
+            "oof_false_positive_count": 35,
+            "holdout_test_recall_at_threshold": 1.0,
+            "holdout_test_precision_at_threshold": 0.7568,
+            "holdout_confusion_matrix_at_threshold": [
+              [
+                24,
+                9
+              ],
+              [
+                0,
+                28
+              ]
+            ]
+          },
+          "calibration": {
+            "method": "sigmoid (Platt scaling)",
+            "internal_cv_folds": 5,
+            "raw_brier_score": 0.0889,
+            "calibrated_brier_score": 0.0835
+          },
+          "nested_cv": {
+            "accuracy_mean": 0.8345,
+            "accuracy_std": 0.0238,
+            "precision_mean": 0.8297,
+            "precision_std": 0.0431,
+            "recall_mean": 0.8099,
+            "recall_std": 0.068,
+            "f1_mean": 0.8167,
+            "f1_std": 0.0299,
+            "roc_auc_mean": 0.9011,
+            "roc_auc_std": 0.0145
+          },
+          "recall_metrics": {
+            "operating_headline_recall": 0.8559,
+            "operating_headline_precision": 0.7308,
+            "operating_decision_threshold": 0.33,
+            "operating_headline_summary": "Expected Recall: 85.6%, Expected Precision: 73.1% (@ served threshold t=0.33)",
+            "nested_cv_quality_default_threshold": {
+              "label": "Model quality at default threshold 0.5",
+              "nested_cv_recall": "81.0% \u00b1 6.8%",
+              "nested_cv_roc_auc": "0.9011 \u00b1 0.0145",
+              "nested_cv_mean": 0.8099,
+              "nested_cv_std": 0.068
+            },
+            "secondary_holdout": {
+              "test_sample_note": "Holdout test set is a tiny sample (N=61, only 28 positive cases: 28/28 detected)",
+              "holdout_recall_at_decision_threshold": 1.0,
+              "holdout_precision_at_decision_threshold": 0.7568,
+              "holdout_recall_at_05_threshold": 0.9286,
+              "bootstrap_95_ci": [
+                1.0,
+                1.0
+              ]
+            },
+            "headline_nested_cv_recall": "81.0% \u00b1 6.8%",
+            "nested_cv_mean": 0.8099,
+            "nested_cv_std": 0.068,
+            "repeated_cv_mean": 0.7891,
+            "repeated_cv_std": 0.0864,
+            "holdout_test_at_decision_threshold": 1.0,
+            "holdout_test_at_05_threshold": 0.9286,
+            "bootstrap_95_ci": [
+              1.0,
+              1.0
+            ]
+          },
+          "bootstrap_95_ci": {
+            "recall_95_ci": [
+              1.0,
+              1.0
+            ],
+            "roc_auc_95_ci": [
+              0.9186,
+              0.9935
+            ]
+          },
+          "confusion_matrix": [
+            [
+              24,
+              9
+            ],
+            [
+              0,
+              28
+            ]
+          ],
+          "feature_importances": {
+            "age": 0.0028,
+            "trestbps": 0.2421,
+            "chol": 0.1125,
+            "thalach": 0.346,
+            "oldpeak": 0.3209,
+            "sex_0.0": 0.2812,
+            "sex_1.0": 0.2825,
+            "cp_1.0": 0.0051,
+            "cp_2.0": 0.1002,
+            "cp_3.0": 0.3976,
+            "cp_4.0": 0.5042,
+            "fbs_0.0": 0.0301,
+            "fbs_1.0": 0.0288,
+            "restecg_0.0": 0.1452,
+            "restecg_1.0": 0.0231,
+            "restecg_2.0": 0.1696,
+            "exang_0.0": 0.2088,
+            "exang_1.0": 0.2101,
+            "slope_1.0": 0.1737,
+            "slope_2.0": 0.2919,
+            "slope_3.0": 0.1169,
+            "ca_0.0": 0.5654,
+            "ca_1.0": 0.3132,
+            "ca_2.0": 0.1855,
+            "ca_3.0": 0.068,
+            "thal_3.0": 0.4785,
+            "thal_6.0": 0.0846,
+            "thal_7.0": 0.5644
+          },
+          "specialized_lab_inputs": [
+            {
+              "field": "ca",
+              "note": "Requires cardiac catheterization fluoroscopy."
+            },
+            {
+              "field": "thalassemia",
+              "note": "Requires nuclear myocardial stress perfusion imaging."
+            }
+          ]
+        },
+        {
+          "algorithm": "RandomForest",
+          "best_params": {
+            "classifier__max_depth": 5,
+            "classifier__min_samples_split": 5,
+            "classifier__n_estimators": 100
+          },
+          "cv_repeated_5x3": {
+            "accuracy_mean": 0.7961,
+            "accuracy_std": 0.0514,
+            "precision_mean": 0.7878,
+            "precision_std": 0.0583,
+            "recall_mean": 0.7621,
+            "recall_std": 0.0937,
+            "f1_mean": 0.7719,
+            "f1_std": 0.0642,
+            "roc_auc_mean": 0.8924,
+            "roc_auc_std": 0.0402
+          },
+          "test_accuracy": 0.9016,
+          "test_precision": 0.8667,
+          "test_recall": 0.9286,
+          "test_f1": 0.8966,
+          "test_roc_auc": 0.9351,
+          "overfit_gap_auc": -0.0427
+        },
+        {
+          "algorithm": "XGBoost",
+          "best_params": {
+            "classifier__learning_rate": 0.1,
+            "classifier__max_depth": 4,
+            "classifier__n_estimators": 50
+          },
+          "cv_repeated_5x3": {
+            "accuracy_mean": 0.7645,
+            "accuracy_std": 0.0494,
+            "precision_mean": 0.7382,
+            "precision_std": 0.0544,
+            "recall_mean": 0.7592,
+            "recall_std": 0.102,
+            "f1_mean": 0.7447,
+            "f1_std": 0.0618,
+            "roc_auc_mean": 0.8641,
+            "roc_auc_std": 0.0407
+          },
+          "test_accuracy": 0.8361,
+          "test_precision": 0.7647,
+          "test_recall": 0.9286,
+          "test_f1": 0.8387,
+          "test_roc_auc": 0.9253,
+          "overfit_gap_auc": -0.0612
+        }
+      ],
+      "model_file": "heart_model.joblib"
+    },
+    "sleep_health": {
+      "best_algorithm": "LogisticRegression (Setting B)",
+      "metrics": {
+        "algorithm": "LogisticRegression (Setting B: Served 9-Feature Model)",
+        "headline_status": "Setting (B) 9-feature model is the served pipeline (excluding quality_of_sleep, sleep_duration, stress_level). It remains optimistic because training used clean generator archetypes.",
+        "features_served": {
+          "feature_count": 9,
+          "feature_names": [
+            "gender",
+            "age",
+            "occupation",
+            "physical_activity",
+            "bmi_category",
+            "systolic_bp",
+            "diastolic_bp",
+            "heart_rate",
+            "daily_steps"
+          ],
+          "excluded_proxies": [
+            "quality_of_sleep",
+            "sleep_duration",
+            "stress_level"
+          ]
+        },
+        "test_accuracy": 0.7037,
+        "test_macro_f1": 0.5831,
+        "test_macro_recall": 0.6222,
+        "test_macro_auc": 0.8085,
+        "test_roc_auc": 0.8085,
+        "test_recall": 0.6222,
+        "test_f1": 0.5831,
+        "test_precision": 0.7708,
+        "setting_A": {
+          "description": "Setting (A): Deduplication only, conflicts kept in both train and test",
+          "train_rows": 105,
+          "test_rows": 27,
+          "test_accuracy": 0.7037,
+          "test_macro_f1": 0.6728,
+          "test_macro_recall": 0.6889,
+          "test_macro_auc": 0.8319,
+          "confusion_matrix": [
+            [
+              11,
+              2,
+              2
+            ],
+            [
+              1,
+              5,
+              0
+            ],
+            [
+              2,
+              1,
+              3
+            ]
+          ]
+        },
+        "setting_B_12_features": {
+          "description": "Setting (B) 12-feature pipeline with subjective proxies included",
+          "train_rows": 89,
+          "test_rows": 27,
+          "test_accuracy": 0.6667,
+          "test_macro_f1": 0.5583,
+          "test_macro_recall": 0.6,
+          "test_macro_auc": 0.8028,
+          "per_class_metrics": {
+            "Normal": {
+              "precision": 0.8,
+              "recall": 0.8,
+              "f1_score": 0.8,
+              "support": 15
+            },
+            "Sleep Apnea": {
+              "precision": 0.5,
+              "recall": 0.8333,
+              "f1_score": 0.625,
+              "support": 6
+            },
+            "Insomnia": {
+              "precision": 0.5,
+              "recall": 0.1667,
+              "f1_score": 0.25,
+              "support": 6
+            }
+          },
+          "confusion_matrix": [
+            [
+              12,
+              2,
+              1
+            ],
+            [
+              1,
+              5,
+              0
+            ],
+            [
+              2,
+              3,
+              1
+            ]
+          ]
+        },
+        "setting_B_9_features_served": {
+          "description": "Setting (B) 9-feature pipeline served in API and Mobile App",
+          "train_rows": 89,
+          "test_rows": 27,
+          "test_accuracy": 0.7037,
+          "test_macro_f1": 0.5831,
+          "test_macro_recall": 0.6222,
+          "test_macro_auc": 0.8085,
+          "per_class_metrics": {
+            "Normal": {
+              "precision": 0.8125,
+              "recall": 0.8667,
+              "f1_score": 0.8387,
+              "support": 15
+            },
+            "Sleep Apnea": {
+              "precision": 0.5,
+              "recall": 0.8333,
+              "f1_score": 0.625,
+              "support": 6
+            },
+            "Insomnia": {
+              "precision": 1.0,
+              "recall": 0.1667,
+              "f1_score": 0.2857,
+              "support": 6
+            }
+          },
+          "confusion_matrix": [
+            [
+              13,
+              2,
+              0
+            ],
+            [
+              1,
+              5,
+              0
+            ],
+            [
+              2,
+              3,
+              1
+            ]
+          ]
+        },
+        "feature_ablation": {
+          "full_12_features": {
+            "macro_f1_mean": 0.6579,
+            "macro_f1_std": 0.1193,
+            "macro_auc_mean": 0.7898,
+            "macro_auc_std": 0.0519
+          },
+          "reduced_9_features_without_proxies": {
+            "macro_f1_mean": 0.6819,
+            "macro_f1_std": 0.0858,
+            "macro_auc_mean": 0.7934,
+            "macro_auc_std": 0.0634
+          },
+          "removed_features": [
+            "quality_of_sleep",
+            "sleep_duration",
+            "stress_level"
+          ],
+          "finding": "The difference between feature sets is within cross-validation sampling noise (std ~0.09-0.12 on 132 rows). Macro F1 is 0.6579 \u00b1 0.1193 (12 features) vs 0.6819 \u00b1 0.0858 (9 features), and Macro AUC is 0.7898 \u00b1 0.0519 (12 features) vs 0.7934 \u00b1 0.0634 (9 features). Removing the subjective proxy features neither meaningfully hurts nor improves performance on this small dataset."
+        },
+        "bootstrap_ci": {
+          "status": "Degenerate / Suppressed",
+          "reason": "Test set contains only 27 samples with 6 minority cases each. Empirical bootstrap resamples yield degenerate [1.0, 1.0] intervals due to small-sample class sparsity."
+        },
+        "nested_cv": {
+          "macro_f1_mean": 0.6819,
+          "macro_f1_std": 0.0858,
+          "macro_auc_mean": 0.7934,
+          "macro_auc_std": 0.0634,
+          "note": "Nested CV of served 9-feature model (outer validation folds kept un-resolved, inner training folds resolved)."
+        },
+        "per_class_metrics": {
+          "Normal": {
+            "precision": 0.8125,
+            "recall": 0.8667,
+            "f1_score": 0.8387,
+            "support": 15
+          },
+          "Sleep Apnea": {
+            "precision": 0.5,
+            "recall": 0.8333,
+            "f1_score": 0.625,
+            "support": 6
+          },
+          "Insomnia": {
+            "precision": 1.0,
+            "recall": 0.1667,
+            "f1_score": 0.2857,
+            "support": 6
+          }
+        },
+        "confusion_matrix": [
+          [
+            13,
+            2,
+            0
+          ],
+          [
+            1,
+            5,
+            0
+          ],
+          [
+            2,
+            3,
+            1
+          ]
+        ],
+        "feature_importances": {
+          "gender": 0.3176,
+          "age": 0.4204,
+          "occupation": 0.5129,
+          "physical_activity": 0.5113,
+          "bmi_category": 0.826,
+          "systolic_bp": 0.3771,
+          "diastolic_bp": 0.0783,
+          "heart_rate": 0.0756,
+          "daily_steps": 1.6887
+        },
+        "calibration": {
+          "method": "sigmoid (Platt scaling)",
+          "test_sample_size": 27,
+          "caveat": "Calibration curves on N=27 test samples have extreme variance and cannot be regarded as clinically calibrated."
+        }
+      },
+      "model_file": "sleep_model.joblib"
+    }
+  }
+}
